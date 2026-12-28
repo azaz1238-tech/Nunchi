@@ -1,7 +1,7 @@
 # 눈치 API 명세서
 
 > 대상: 팀원 전원 | 작성일: 2026-12-28 | 상태: **팀 확정 전 초안**
-> 바탕 문서: [요구사항 명세서](REQUIREMENTS.md), [설계서](DESIGN.md)
+> 바탕 문서: [요구사항 명세서](REQUIREMENTS.md), [DB 설계서](DB_DESIGN.md)
 
 화면(React)과 서버(FastAPI)가 주고받는 방식입니다. MVP(~1/6)에 필요한 API 17개만 있습니다.
 

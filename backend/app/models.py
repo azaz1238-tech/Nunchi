@@ -1,4 +1,4 @@
-"""테이블 18개. 설명과 이유는 docs/DESIGN.md를 본다."""
+"""테이블 18개. 설명과 이유는 docs/DB_DESIGN.md를 본다."""
 
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
