@@ -1,0 +1,51 @@
+import { useState } from 'react'
+
+import { menusFor } from '../menu.js'
+import './AppLayout.css'
+
+// 로그인한 뒤의 화면 틀: 위에는 이름과 로그아웃, 가운데에는 메뉴, 아래에는 선택한 화면
+export default function AppLayout({ user, errorMessage, onLogout }) {
+  const menus = menusFor(user.role)
+  // 지금 선택한 메뉴
+  const [selectedKey, setSelectedKey] = useState(menus[0].key)
+  const selectedMenu = menus.find((menu) => menu.key === selectedKey)
+
+  return (
+    <div className="app-screen">
+      <header className="app-header">
+        <h1>눈치</h1>
+        <p>
+          {user.name} 님 · 문서 {user.max_security_level}등급
+        </p>
+        <button type="button" onClick={onLogout}>
+          로그아웃
+        </button>
+      </header>
+
+      {errorMessage && (
+        <p className="app-error" role="alert">
+          {errorMessage}
+        </p>
+      )}
+
+      <nav className="app-menu" aria-label="메뉴">
+        {menus.map((menu) => (
+          <button
+            key={menu.key}
+            type="button"
+            aria-current={menu.key === selectedKey ? 'page' : undefined}
+            onClick={() => setSelectedKey(menu.key)}
+          >
+            {menu.label}
+          </button>
+        ))}
+      </nav>
+
+      {/* 각 화면을 만들면 이 자리에 넣는다 */}
+      <main className="app-content">
+        <h2>{selectedMenu.label}</h2>
+        <p>준비 중이에요.</p>
+      </main>
+    </div>
+  )
+}

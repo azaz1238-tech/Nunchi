@@ -1,0 +1,78 @@
+/* 로그인한 뒤의 화면 틀. 색은 로그인 화면과 같다. */
+
+/* Vite 기본 스타일의 영향을 받지 않게 화면 전체를 덮는다 */
+.app-screen {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: #e9edf0;
+  color: #1c2126;
+  font-family: 'IBM Plex Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.app-screen button {
+  font: inherit;
+  color: #1c2126;
+  cursor: pointer;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 24px;
+  background: #ffffff;
+}
+
+/* 이름과 로그아웃은 오른쪽에 붙인다 */
+.app-header h1 {
+  margin: 0 auto 0 0;
+  color: #1c2126;
+  font-size: 22px;
+}
+
+.app-header button {
+  padding: 6px 12px;
+  border: 1px solid #cbd2d8;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.app-error {
+  padding: 8px 24px;
+  color: #b3261e;
+}
+
+.app-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 24px;
+  border-block: 1px solid #cbd2d8;
+  background: #ffffff;
+}
+
+.app-menu button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+
+/* 지금 선택한 메뉴 */
+.app-menu button[aria-current='page'] {
+  background: #ffd43b;
+  font-weight: 700;
+}
+
+.app-content {
+  padding: 24px;
+}
+
+.app-content h2 {
+  color: #1c2126;
+}
