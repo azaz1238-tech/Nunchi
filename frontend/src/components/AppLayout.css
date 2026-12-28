@@ -4,7 +4,8 @@
 .app-screen {
   position: fixed;
   inset: 0;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
   background: #e9edf0;
   color: #1c2126;
   font-family: 'IBM Plex Sans KR', 'Malgun Gothic', sans-serif;
@@ -25,6 +26,7 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 12px 24px;
+  border-bottom: 1px solid #cbd2d8;
   background: #ffffff;
 }
 
@@ -47,32 +49,73 @@
   color: #b3261e;
 }
 
+/* 머리말 아래의 남은 높이를 메뉴와 내용이 나눠 쓴다 */
+.app-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 왼쪽 사이드바 */
 .app-menu {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 24px;
-  border-block: 1px solid #cbd2d8;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 3px;
+  width: 196px;
+  padding: 14px 10px;
+  overflow-y: auto;
+  border-right: 1px solid #cbd2d8;
   background: #ffffff;
 }
 
 .app-menu button {
-  padding: 8px 14px;
+  min-height: 46px;
+  padding: 6px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: none;
+  text-align: left;
 }
 
 /* 지금 선택한 메뉴 */
 .app-menu button[aria-current='page'] {
-  background: #ffd43b;
+  background: #1c2126;
+  color: #ffffff;
   font-weight: 700;
 }
 
 .app-content {
+  flex: 1;
+  min-width: 0;
   padding: 24px;
+  overflow: auto;
 }
 
 .app-content h2 {
   color: #1c2126;
+}
+
+/* 좁은 화면: 메뉴를 아래쪽 탭으로 보여 준다 */
+@media (max-width: 719px) {
+  .app-body {
+    flex-direction: column;
+  }
+
+  .app-menu {
+    order: 1; /* 내용 아래에 놓는다 */
+    flex-direction: row;
+    width: auto;
+    padding: 4px;
+    border-top: 1px solid #cbd2d8;
+    border-right: 0;
+  }
+
+  .app-menu button {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 2px;
+    font-size: 13px;
+    text-align: center;
+  }
 }
