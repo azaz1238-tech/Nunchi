@@ -118,7 +118,25 @@ python -c "from dotenv import load_dotenv; load_dotenv('.env', override=True); i
 
 > 키와 함께 별도 접속 주소를 받았다면 `.env`에 `ANTHROPIC_BASE_URL=받은 주소`도 넣습니다. 이 경우 모델 목록을 지원하지 않아 위 확인이 실패할 수 있으니, 제공처의 안내를 따릅니다.
 
-## 5. 프론트엔드 뼈대 만들기 (처음 한 명만)
+## 5. 테이블 만들기
+
+`main`을 새로 받았을 때 `backend/migrations/versions/`에 새 파일이 있으면 다시 실행합니다. 이미 만든 테이블은 건너뜁니다.
+
+```powershell
+cd backend
+python -m alembic upgrade head
+
+# 시험용 DB(nunchi_test)에도 만들기
+$env:DATABASE_URL = python -c "from dotenv import dotenv_values; print(dotenv_values('../.env')['TEST_DATABASE_URL'])"
+python -m alembic upgrade head
+Remove-Item Env:DATABASE_URL
+cd ..
+```
+
+구조를 바꿀 때는 먼저 팀에 알리고, `backend/app/models.py`를 고친 뒤 `python -m alembic revision --autogenerate -m "바꾼 내용"`으로 파일을 만듭니다. 만들어진 파일은 읽어 보고, `nunchi_test`에서 시험한 뒤 커밋합니다.
+
+> `alembic downgrade`는 테이블과 **안에 든 데이터를 함께 지웁니다.** `nunchi_test`에서만 씁니다.
+## 6. 프론트엔드 뼈대 만들기 (처음 한 명만)
 
 `frontend` 폴더가 **이미 있으면 건너뜁니다.**
 
@@ -147,7 +165,7 @@ export default defineConfig({
 
 `package-lock.json`까지 함께 커밋해서 올립니다. `node_modules`는 올라가지 않습니다.
 
-## 6. 실행
+## 7. 실행
 
 터미널을 두 개 엽니다.
 
