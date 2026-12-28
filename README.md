@@ -27,6 +27,7 @@
 | [MVP와 MoSCoW](docs/MVP.md) | 무엇을 먼저, 언제까지 만드나 |
 | [요구사항 명세서](docs/REQUIREMENTS.md) | 각 기능이 어떻게 되면 완성인가 |
 | [설계서](docs/DESIGN.md) | 어떻게 만드나 (DB 설계) |
+| [API 명세서](docs/API_SPEC.md) | 화면과 서버가 무엇을 주고받나 |
 | [세팅 안내서](docs/SETUP.md) | 개발 환경 만들기 |
 | [트러블슈팅 보고서](docs/TROUBLESHOOTING.md) | 막힌 문제와 해결 방법 |
 | [팀 개발로그](docs/TEAM_DEVLOG.md), [개인 개발로그](docs/devlog/) | 날짜별 작업 기록 |
@@ -40,6 +41,7 @@
 | 일정과 우선순위 | MVP와 MoSCoW |
 | 세부 동작과 완료 조건 | 요구사항 명세서 |
 | DB 구조 | 설계서 |
+| API 주소와 주고받는 값 | API 명세서 |
 
 다른 문서에서 기획서와 다른 내용을 정하면 기획서도 함께 고칩니다.
 
