@@ -1,4 +1,4 @@
-"""데이터셋을 DB에 넣는다. backend 폴더에서 python -m scripts.load_data 로 실행한다.
+"""데이터셋과 채팅방을 DB에 넣는다. backend 폴더에서 python -m scripts.load_data 로 실행한다.
 
 - 이미 있는 줄은 건너뛴다. 여러 번 실행해도 바꾼 등급이나 비밀번호가 그대로다.
 - 보안 데이터라서 건수만 출력한다. 값은 출력하지 않는다.
@@ -14,6 +14,7 @@ from sqlalchemy.exc import DBAPIError
 
 from app.db import SessionLocal
 from app.models import Department, Document, DocumentSecret, Role, User
+from scripts.load_rooms import add_dm_rooms, add_team_rooms
 
 SOURCE = (
     Path(__file__).resolve().parents[2] / "data/dataset_v1/data/processed/company_ai.db"
@@ -84,6 +85,9 @@ def main() -> None:
                 ) from None
             total = db.scalar(select(func.count()).select_from(model))
             print(f"{table.name}: 새로 {len(new)}건, 모두 {total}건")
+        print(
+            f"rooms: 새로 팀 방 {add_team_rooms(db)}개, 1:1 대화 {add_dm_rooms(db)}개"
+        )
         db.commit()
 
 
