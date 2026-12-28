@@ -1,121 +1,61 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+
+import { fetchMe, logout } from './api.js'
+import LoginPage from './pages/LoginPage.jsx'
 
 function App() {
-  const [count, setCount] = useState(0)
+  // undefined: 확인하는 중, null: 로그인 안 함, 객체: 로그인한 사용자
+  const [user, setUser] = useState(undefined)
+  const [notice, setNotice] = useState('')
+  const [errorMessage, setErrorMessage] = useState('')
 
+  // 처음 열 때, 이미 로그인한 상태인지 서버에 확인한다
+  useEffect(() => {
+    fetchMe()
+      .then(setUser)
+      .catch((error) => {
+        setUser(null)
+        // 401은 로그인하지 않은 정상 상태라서 안내하지 않는다
+        if (error.status !== 401) {
+          setNotice(error.message)
+        }
+      })
+  }, [])
+
+  function handleLogin(loggedInUser) {
+    setNotice('')
+    setErrorMessage('')
+    setUser(loggedInUser)
+  }
+
+  async function handleLogout() {
+    try {
+      await logout()
+      setNotice('로그아웃했어요.')
+      setUser(null)
+    } catch (error) {
+      // 쿠키가 남아 있을 수 있으므로 로그아웃한 것처럼 보이지 않게 한다
+      setErrorMessage(error.message)
+    }
+  }
+
+  if (user === undefined) {
+    return <p>불러오고 있어요.</p>
+  }
+  if (user === null) {
+    return <LoginPage notice={notice} onLogin={handleLogin} />
+  }
+
+  // 채팅과 달력을 만들기 전까지 보여주는 임시 화면
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <main>
+      <h1>{user.name} 님, 반가워요.</h1>
+      <p>문서 {user.max_security_level}등급</p>
+      {errorMessage && <p role="alert">{errorMessage}</p>}
+      <button type="button" onClick={handleLogout}>
+        로그아웃
+      </button>
+    </main>
   )
 }
 

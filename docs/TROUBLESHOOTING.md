@@ -14,10 +14,50 @@
 
 | 번호 | 날짜 | 이슈 | 분류 | 상태 |
 | --- | --- | --- | --- | --- |
+| TS-004 | 2026-12-28 | `black`이 보안 정책에 막혀 실행되지 않음 | 환경 | 해결 |
+| TS-003 | 2026-12-28 | 작업 폴더에 `DESIGN.md` 등 최신 문서가 없음 | Git | 해결 |
 | TS-002 | 2026-12-28 | Alembic 되돌리기가 인덱스 삭제에서 멈춤 | DB | 해결 |
 | TS-001 | 2026-12-28 | `main`에 직접 push하면 거부됨 | Git | 해결 |
 
 ## 기록
+
+### TS-004. `black`이 보안 정책에 막혀 실행되지 않음
+
+- **날짜:** 2026-12-28
+- **상태:** 해결
+- **증상:** `python -m black --check backend`를 실행하면 `ImportError: DLL load failed ... 애플리케이션 제어 정책에서 이 파일을 차단했습니다.`로 멈춤
+- **원인:** PC의 애플리케이션 제어 정책이 `black`이 쓰는 DLL 파일을 차단함. `python -m`으로 실행해도 같음
+- **해결:** 보안 설정은 바꾸지 않고, 코드 정리는 `ruff`로 함. `backend` 폴더에서 실행
+
+  ```cmd
+  python -m ruff check --fix .
+  python -m ruff format .
+  ```
+
+  저장소 맨 위에서 실행하면 `app`을 외부 패키지로 보고 import 순서를 다르게 정렬하므로 `backend` 폴더에서 실행한다.
+
+- **다시 막으려면:** 이 PC에서는 `black` 대신 `backend` 폴더에서 `ruff`로 코드를 정리한다
+
+### TS-003. 작업 폴더에 `DESIGN.md` 등 최신 문서가 없음
+
+- **날짜:** 2026-12-28
+- **상태:** 해결
+- **증상:** `docs/DESIGN.md`와 `docs/CONSTITUTION.md`를 열면 파일이 없다고 나오고, `git status`는 `fatal: not a git repository`로 실패함
+- **원인:** 작업 폴더가 Git 저장소와 연결되어 있지 않고, 문서가 예전 버전(12/28 11:20 커밋과 같은 내용)이었음. 폴더를 `git clone`이 아닌 방법으로 받았기 때문으로 추정
+- **해결:** 직접 고친 내용이 없는지 GitHub 과거 버전과 비교한 뒤, 폴더를 저장소에 연결하고 `main`에 맞춤
+
+  ```cmd
+  git init -b main
+  git remote add origin https://github.com/azaz1238-tech/Nunchi.git
+  git fetch origin
+  git reset origin/main
+  git restore .
+  git branch -u origin/main
+  ```
+
+  `git restore .`는 커밋하지 않은 수정을 지우므로, 직접 고친 파일이 있으면 먼저 백업한다.
+
+- **다시 막으려면:** 저장소는 `git clone`으로 받고, 작업을 시작할 때 `git status`와 `git pull`로 최신 상태를 확인한다
 
 ### TS-002. Alembic 되돌리기가 인덱스 삭제에서 멈춤
 
