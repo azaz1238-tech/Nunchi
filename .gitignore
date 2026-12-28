@@ -1,0 +1,22 @@
+# 가상환경, 파이썬
+.venv/
+__pycache__/
+*.pyc
+
+# 비밀값
+.env
+
+# 기업 제공 데이터: 원본과 가공본 모두 올리지 않는다
+data/
+*.db
+
+# 프론트
+node_modules/
+dist/
+
+# IDE, OS, 로그
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+*.log

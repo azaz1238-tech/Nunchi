@@ -1,0 +1,31 @@
+# MariaDB만 컨테이너로 실행한다. 백엔드·프론트는 각자 PC에서 직접 실행한다.
+# 값은 같은 폴더의 .env에서 읽는다. 비어 있으면 실행을 멈춘다.
+name: nunchi
+
+services:
+  mariadb:
+    image: mariadb:10.11
+    container_name: nunchi_mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?.env에 MARIADB_ROOT_PASSWORD를 넣어 주세요}
+      MARIADB_USER: ${MARIADB_USER:?.env에 MARIADB_USER를 넣어 주세요}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?.env에 MARIADB_PASSWORD를 넣어 주세요}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    # PC 쪽 포트는 3308 (3306은 PC에 설치된 MariaDB, 3307은 Doing_It이 쓴다)
+    ports:
+      - "3308:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      # 볼륨이 비어 있을 때 한 번만 실행된다
+      - ./docker/mariadb/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mariadb_data:
