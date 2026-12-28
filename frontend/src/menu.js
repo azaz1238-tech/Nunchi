@@ -9,7 +9,7 @@ const MENUS = [
   { key: 'chat', label: '채팅' },
   { key: 'calendar', label: '달력' },
   { key: 'ai', label: 'AI 질문' },
-  { key: 'ai-log', label: 'AI 호출 기록', roles: ADMIN_ROLES },
+  { key: 'ai-log', label: 'AI 호출과 차단 기록', roles: ADMIN_ROLES },
 ]
 
 // 로그인한 사람의 직급에 맞는 메뉴만 고른다
