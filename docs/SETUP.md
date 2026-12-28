@@ -52,6 +52,7 @@ Copy-Item .env.example .env
 | `MARIADB_ROOT_PASSWORD` | 아무 값 |
 | `MARIADB_PASSWORD` | 아무 값. `DATABASE_URL`과 `TEST_DATABASE_URL`의 `change-me` 자리에도 **똑같이** 넣습니다(모두 3곳) |
 | `JWT_SECRET_KEY` | 아래 명령의 결과 |
+| `SEED_PASSWORD` | 시험용 직원 계정의 처음 비밀번호. 8자 이상 |
 | `ANTHROPIC_API_KEY` | 제공받은 Claude API 키 |
 
 ```powershell
@@ -118,7 +119,9 @@ python -c "from dotenv import load_dotenv; load_dotenv('.env', override=True); i
 
 > 키와 함께 별도 접속 주소를 받았다면 `.env`에 `ANTHROPIC_BASE_URL=받은 주소`도 넣습니다. 이 경우 모델 목록을 지원하지 않아 위 확인이 실패할 수 있으니, 제공처의 안내를 따릅니다.
 
-## 5. 테이블 만들기
+## 5. 테이블 만들고 데이터 넣기
+
+**테이블 만들기**
 
 `main`을 새로 받았을 때 `backend/migrations/versions/`에 새 파일이 있으면 다시 실행합니다. 이미 만든 테이블은 건너뜁니다.
 
@@ -136,6 +139,21 @@ cd ..
 구조를 바꿀 때는 먼저 팀에 알리고, `backend/app/models.py`를 고친 뒤 `python -m alembic revision --autogenerate -m "바꾼 내용"`으로 파일을 만듭니다. 만들어진 파일은 읽어 보고, `nunchi_test`에서 시험한 뒤 커밋합니다.
 
 > `alembic downgrade`는 테이블과 **안에 든 데이터를 함께 지웁니다.** `nunchi_test`에서만 씁니다.
+
+**데이터 넣기**
+
+보안서약서를 낸 뒤 [데이터 파일](#데이터-파일)을 넣고 실행합니다.
+
+```powershell
+cd backend
+python -m scripts.load_data
+cd ..
+```
+
+테이블 5개의 건수가 나오면 성공입니다. 직원 100건, 문서 212건이 들어갑니다. 화면에는 건수만 나오고 문서 내용은 나오지 않습니다.
+
+- 로그인 아이디는 직원 번호(예: `USR_020`)이고, 비밀번호는 `SEED_PASSWORD`입니다.
+- 이미 있는 줄은 건너뜁니다. 적재한 뒤 `SEED_PASSWORD`를 바꿔도 이미 만든 계정의 비밀번호는 바뀌지 않습니다.
 ## 6. 프론트엔드 뼈대 만들기 (처음 한 명만)
 
 `frontend` 폴더가 **이미 있으면 건너뜁니다.**
@@ -195,9 +213,11 @@ npm run dev
 
 끌 때는 각 터미널에서 `Ctrl+C`를 누릅니다.
 
+**테스트:** `backend` 폴더에서 `python -m pytest`를 실행합니다. `nunchi_test` DB만 쓰고, 넣은 데이터는 끝나면 되돌립니다.
+
 ## 데이터 파일
 
-기업 제공 데이터는 저장소의 `data/` 폴더에 각자 넣습니다. **원본과 가공본 모두 GitHub에 올리지 않습니다.** `.gitignore`에 `data/`가 들어 있습니다.
+기업 제공 데이터는 저장소의 `data/` 폴더에 각자 넣습니다. 적재 스크립트는 `data/dataset_v1/data/processed/company_ai.db`를 읽습니다. **원본과 가공본 모두 GitHub에 올리지 않습니다.** `.gitignore`에 `data/`가 들어 있습니다.
 
 ## 막히면
 
@@ -211,6 +231,6 @@ npm run dev
 | `pip install` 실패 | `python --version`이 3.12인지 봅니다. 아니면 `.venv` 폴더를 지우고 3번부터 다시 합니다 |
 | `ModuleNotFoundError` | 가상환경이 꺼져 있습니다. `.venv\Scripts\Activate.ps1`을 실행합니다 |
 | Claude API `401` 오류 | `ANTHROPIC_API_KEY`가 틀렸습니다. 앞뒤 공백과 빠진 글자를 봅니다 |
-| `/api/health`가 안 열림 | 백엔드 터미널이 켜져 있는지, `vite.config.js`를 5번처럼 바꿨는지 봅니다 |
+| `/api/health`가 안 열림 | 백엔드 터미널이 켜져 있는지, `vite.config.js`를 6번처럼 바꿨는지 봅니다 |
 
 다 되면 팀 채팅에 "세팅 완료" 또는 "N번에서 막힘 + 오류 문구"를 남깁니다. 오류 문구에 API 키나 비밀번호가 있으면 지우고 올립니다.
