@@ -9,7 +9,10 @@ from sqlalchemy.orm import sessionmaker
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
-engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
+# hide_parameters: 오류 기록에 메시지나 문서 내용이 남지 않게 한다
+engine = create_engine(
+    os.environ["DATABASE_URL"], pool_pre_ping=True, hide_parameters=True
+)
 SessionLocal = sessionmaker(bind=engine)
 
 
