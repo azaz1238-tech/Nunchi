@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.models import AiCall, User
 from app.services.masking import mask
 
-DEFAULT_MODEL = "claude-opus-5-6"
+DEFAULT_MODEL = "claude-haiku-5-5"
 TIMEOUT_SECONDS = 30
 MAX_TOKENS = 16000
 # ai_calls의 TEXT 컬럼에 들어가는 길이 (한 글자가 최대 4바이트)
@@ -70,7 +70,8 @@ def call_claude[T: BaseModel](
                         "schema": anthropic.transform_schema(output),
                     },
                 },
-                # 안전 필터가 정상 요청을 거절하면 다른 모델이 이어서 답한다
+                # 안전 필터가 정상 요청을 거절하면 다른 모델이 이어서 답한다.
+                # Haiku는 이어받을 모델이 없어 실패(refusal)로 안내한다
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
             )
