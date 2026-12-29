@@ -90,7 +90,7 @@ def claude_extracts(monkeypatch):
                     "id": "msg_1",
                     "type": "message",
                     "role": "assistant",
-                    "model": "claude-opus-5-6",
+                    "model": "claude-haiku-5-5",
                     "content": [{"type": "text", "text": json.dumps(answer)}],
                     "stop_reason": "end_turn",
                     "stop_sequence": None,
