@@ -46,3 +46,40 @@ export function logout() {
 export function fetchMe() {
   return request('/api/auth/me')
 }
+
+// 내가 참여한 채팅방과 안 읽은 개수
+export function fetchRooms() {
+  return request('/api/rooms')
+}
+
+// 방의 참여자 목록
+export function fetchMembers(roomId) {
+  return request(`/api/rooms/${roomId}/members`)
+}
+
+// 메시지 목록. 값이 없으면 최근 50개, afterId는 그 뒤의 새 메시지, beforeId는 그 앞의 지난 메시지
+export function fetchMessages(roomId, { afterId, beforeId } = {}) {
+  const query = new URLSearchParams()
+  if (afterId !== undefined) {
+    query.set('after_id', afterId)
+  }
+  if (beforeId !== undefined) {
+    query.set('before_id', beforeId)
+  }
+  return request(`/api/rooms/${roomId}/messages?${query}`)
+}
+
+export function sendMessage(roomId, content) {
+  return request(`/api/rooms/${roomId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content }),
+  })
+}
+
+// 마지막으로 읽은 메시지를 저장한다
+export function markRead(roomId, messageId) {
+  return request(`/api/rooms/${roomId}/read`, {
+    method: 'PUT',
+    body: JSON.stringify({ last_read_message_id: messageId }),
+  })
+}

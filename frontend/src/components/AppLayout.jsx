@@ -1,10 +1,11 @@
 import { useState } from 'react'
 
 import { menusFor } from '../menu.js'
+import ChatPage from '../pages/ChatPage.jsx'
 import './AppLayout.css'
 
 // 로그인한 뒤의 화면 틀: 위에는 이름과 로그아웃, 왼쪽에는 메뉴, 오른쪽에는 선택한 화면
-export default function AppLayout({ user, errorMessage, onLogout }) {
+export default function AppLayout({ user, errorMessage, onLogout, onExpired }) {
   const menus = menusFor(user.role)
   // 지금 선택한 메뉴
   const [selectedKey, setSelectedKey] = useState(menus[0].key)
@@ -44,10 +45,16 @@ export default function AppLayout({ user, errorMessage, onLogout }) {
         </nav>
 
         {/* 각 화면을 만들면 이 자리에 넣는다 */}
-        <main className="app-content">
-          <h2>{selectedMenu.label}</h2>
-          <p>준비 중이에요.</p>
-        </main>
+        {selectedKey === 'chat' ? (
+          <main className="app-content app-content-chat">
+            <ChatPage user={user} onExpired={onExpired} />
+          </main>
+        ) : (
+          <main className="app-content">
+            <h2>{selectedMenu.label}</h2>
+            <p>준비 중이에요.</p>
+          </main>
+        )}
       </div>
     </div>
   )

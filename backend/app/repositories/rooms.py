@@ -40,6 +40,25 @@ def unread_counts(database: Session, user_id: str) -> dict[int, int]:
     return {room_id: count for room_id, count in database.execute(query)}
 
 
+def last_messages(database: Session, user_id: str) -> dict[int, tuple[Message, str]]:
+    """내 방마다 마지막 메시지와 보낸 사람 이름. 메시지가 없는 방은 빠진다."""
+    my_rooms = select(RoomMember.room_id).where(RoomMember.user_id == user_id)
+    # 번호가 가장 큰 메시지가 마지막 메시지다
+    last_ids = (
+        select(func.max(Message.id))
+        .where(Message.room_id.in_(my_rooms))
+        .group_by(Message.room_id)
+    )
+    query = (
+        select(Message, User.name)
+        .join(User, User.user_id == Message.sender_id)
+        .where(Message.id.in_(last_ids))
+    )
+    return {
+        message.room_id: (message, name) for message, name in database.execute(query)
+    }
+
+
 def partner_names(database: Session, user_id: str) -> dict[int, str]:
     """1:1 대화의 상대방 이름. 방 번호로 찾는다."""
     my_rooms = select(RoomMember.room_id).where(RoomMember.user_id == user_id)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { fetchMe, logout } from './api.js'
 import AppLayout from './components/AppLayout.jsx'
@@ -40,6 +40,13 @@ function App() {
     }
   }
 
+  // 쓰는 중에 로그인이 만료되면 로그인 화면으로 보낸다
+  const handleExpired = useCallback(() => {
+    setErrorMessage('')
+    setNotice('로그인 시간이 지났어요. 다시 로그인해 주세요.')
+    setUser(null)
+  }, [])
+
   if (user === undefined) {
     return <p>불러오고 있어요.</p>
   }
@@ -52,6 +59,7 @@ function App() {
       user={user}
       errorMessage={errorMessage}
       onLogout={handleLogout}
+      onExpired={handleExpired}
     />
   )
 }

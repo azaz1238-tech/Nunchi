@@ -22,9 +22,10 @@ def require_member(database: Session, room_id: int, user: User) -> RoomMember:
 
 
 def my_rooms(database: Session, user: User) -> list[dict]:
-    """내 방 목록에 이름과 안 읽은 개수를 채운다."""
+    """내 방 목록에 이름, 안 읽은 개수, 마지막 메시지를 채운다."""
     counts = rooms.unread_counts(database, user.user_id)
     partners = rooms.partner_names(database, user.user_id)
+    lasts = rooms.last_messages(database, user.user_id)
     return [
         {
             "id": room.id,
@@ -32,6 +33,7 @@ def my_rooms(database: Session, user: User) -> list[dict]:
             "name": partners.get(room.id, "") if room.type == "dm" else room.name,
             "type": room.type,
             "unread_count": counts.get(room.id, 0),
+            "last_message": message_data(*lasts[room.id]) if room.id in lasts else None,
         }
         for room in rooms.list_rooms(database, user.user_id)
     ]
