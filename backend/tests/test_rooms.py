@@ -69,10 +69,24 @@ def test_room_list_shows_partner_name_and_unread_count(client, db, chat):
     response = client.get("/api/rooms")
 
     assert response.status_code == 200
-    assert response.json() == [
-        {"id": chat["team"], "name": "시험 팀", "type": "team", "unread_count": 2},
-        {"id": chat["dm"], "name": "나", "type": "dm", "unread_count": 0},
-    ]
+    team, dm = response.json()
+    last = team.pop("last_message")
+    assert team == {
+        "id": chat["team"],
+        "name": "시험 팀",
+        "type": "team",
+        "unread_count": 2,
+    }
+    # 마지막 메시지는 누가 보냈든 가장 나중 것이다
+    assert (last["sender_name"], last["content"]) == ("가", "글 0")
+    assert last["created_at"]
+    assert dm == {
+        "id": chat["dm"],
+        "name": "나",
+        "type": "dm",
+        "unread_count": 0,
+        "last_message": None,
+    }
 
 
 def test_members(client, chat):

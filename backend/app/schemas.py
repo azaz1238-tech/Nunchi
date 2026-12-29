@@ -47,6 +47,14 @@ class QuestionResponse(BaseModel):
     sources: list[Source]
 
 
+class LastMessage(BaseModel):
+    """방 목록에 미리 보여 줄 마지막 메시지."""
+
+    sender_name: str
+    content: str
+    created_at: datetime
+
+
 class RoomResponse(BaseModel):
     """채팅방 목록의 한 줄."""
 
@@ -54,6 +62,7 @@ class RoomResponse(BaseModel):
     name: str
     type: str
     unread_count: int
+    last_message: LastMessage | None
 
 
 class MemberResponse(BaseModel):
