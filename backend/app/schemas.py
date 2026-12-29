@@ -1,6 +1,8 @@
 """요청과 응답의 모양."""
 
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 class LoginRequest(BaseModel):
@@ -21,3 +23,24 @@ class UserResponse(BaseModel):
     role: str
     department: str
     max_security_level: int
+
+
+class QuestionRequest(BaseModel):
+    """AI 질문. 빈 글은 받지 않는다."""
+
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+    ]
+
+
+class Source(BaseModel):
+    title: str
+
+
+class QuestionResponse(BaseModel):
+    """AI 답변. 화면은 result와 관계없이 answer를 보여준다."""
+
+    # 공격 판정을 만들면 sanitized, blocked, refused를 더한다
+    result: Literal["answered", "not_found"]
+    answer: str
+    sources: list[Source]
