@@ -1,0 +1,61 @@
+/* AI 질문 화면에만 있는 모양. 말풍선과 입력칸은 ChatPage.css를 함께 쓴다. */
+
+.ask-level {
+  color: #505a64;
+  font-size: 13px;
+}
+
+/* 질문 하나와 그 답 */
+.ask-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ask-error {
+  color: #b3261e;
+}
+
+/* 결과 이름표. 색만으로 구분하지 않도록 글자를 함께 쓴다 */
+.ask-result {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: #e9edf0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.ask-result.answered {
+  background: #d6eddd;
+  color: #164d2a;
+}
+
+.ask-result.sanitized {
+  background: #ffedb0;
+  color: #574000;
+}
+
+.ask-result.blocked,
+.ask-result.refused {
+  background: #fbe0dd;
+  color: #8c1d18;
+}
+
+.ask-sources {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #cbd2d8;
+}
+
+.ask-sources h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
+.ask-sources ul {
+  margin: 0;
+  padding-left: 20px;
+}

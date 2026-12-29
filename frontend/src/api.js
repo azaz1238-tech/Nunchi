@@ -83,3 +83,11 @@ export function markRead(roomId, messageId) {
     body: JSON.stringify({ last_read_message_id: messageId }),
   })
 }
+
+// 사내 문서에 대해 묻는다. 차단과 거절도 오류가 아니라 result로 온다
+export function askQuestion(question) {
+  return request('/api/ai/questions', {
+    method: 'POST',
+    body: JSON.stringify({ question }),
+  })
+}

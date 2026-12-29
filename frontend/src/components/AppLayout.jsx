@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { menusFor } from '../menu.js'
+import AskPage from '../pages/AskPage.jsx'
 import ChatPage from '../pages/ChatPage.jsx'
 import './AppLayout.css'
 
@@ -9,6 +10,8 @@ export default function AppLayout({ user, errorMessage, onLogout, onExpired }) {
   const menus = menusFor(user.role)
   // 지금 선택한 메뉴
   const [selectedKey, setSelectedKey] = useState(menus[0].key)
+  // AI와 주고받은 대화. 로그아웃하거나 새로고침하면 사라진다
+  const [turns, setTurns] = useState([])
   const selectedMenu = menus.find((menu) => menu.key === selectedKey)
 
   return (
@@ -48,6 +51,15 @@ export default function AppLayout({ user, errorMessage, onLogout, onExpired }) {
         {selectedKey === 'chat' ? (
           <main className="app-content app-content-chat">
             <ChatPage user={user} onExpired={onExpired} />
+          </main>
+        ) : selectedKey === 'ai' ? (
+          <main className="app-content app-content-chat">
+            <AskPage
+              user={user}
+              turns={turns}
+              setTurns={setTurns}
+              onExpired={onExpired}
+            />
           </main>
         ) : (
           <main className="app-content">
