@@ -41,8 +41,7 @@ class Source(BaseModel):
 class QuestionResponse(BaseModel):
     """AI 답변. 화면은 result와 관계없이 answer를 보여준다."""
 
-    # 공격 판정을 만들면 sanitized, blocked, refused를 더한다
-    result: Literal["answered", "not_found"]
+    result: Literal["answered", "sanitized", "blocked", "refused", "not_found"]
     answer: str
     sources: list[Source]
 
