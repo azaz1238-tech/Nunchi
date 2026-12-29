@@ -28,6 +28,7 @@
 | [요구사항 명세서](docs/REQUIREMENTS.md) | 각 기능이 어떻게 되면 완성인가 |
 | [DB 설계서](docs/DB_DESIGN.md) | 데이터를 어떻게 저장하나 |
 | [API 명세서](docs/API_SPEC.md) | 화면과 서버가 무엇을 주고받나 |
+| [화면 설계서](docs/SCREEN_DESIGN.md) | 화면이 어떻게 생기고 동작하나 |
 | [세팅 안내서](docs/SETUP.md) | 개발 환경 만들기 |
 | [트러블슈팅 보고서](docs/TROUBLESHOOTING.md) | 막힌 문제와 해결 방법 |
 | [팀 개발로그](docs/TEAM_DEVLOG.md), [개인 개발로그](docs/devlog/) | 날짜별 작업 기록 |

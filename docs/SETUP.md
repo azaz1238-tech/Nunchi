@@ -52,7 +52,7 @@ Copy-Item .env.example .env
 | `MARIADB_ROOT_PASSWORD` | 아무 값 |
 | `MARIADB_PASSWORD` | 아무 값. `DATABASE_URL`과 `TEST_DATABASE_URL`의 `change-me` 자리에도 **똑같이** 넣습니다(모두 3곳) |
 | `JWT_SECRET_KEY` | 아래 명령의 결과 |
-| `SEED_PASSWORD` | 시험용 직원 계정의 처음 비밀번호. 8자 이상 |
+| `SEED_PASSWORD` | 시험용 직원 계정의 처음 비밀번호. 8자 이상 64자 이하 |
 | `ANTHROPIC_API_KEY` | 제공받은 Claude API 키 |
 
 ```powershell
