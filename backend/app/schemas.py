@@ -1,9 +1,17 @@
 """요청과 응답의 모양."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+)
+
+type ClockTime = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
 
 
 class LoginRequest(BaseModel):
@@ -95,3 +103,41 @@ class ReadRequest(BaseModel):
     """마지막으로 읽은 메시지 번호."""
 
     last_read_message_id: int
+
+
+class Entities(BaseModel):
+    """일정 정보. 못 찾은 값은 None이다."""
+
+    title: str | None
+    date: date | None
+    time: ClockTime | None
+    end_time: ClockTime | None
+    attendees: list[str] | None
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def blank_to_none(cls, value):
+        """빈칸만 있는 값은 못 찾은 것으로 본다. 이름은 겹치는 것을 뺀다."""
+        if isinstance(value, str):
+            value = value.strip()
+        elif isinstance(value, list) and all(isinstance(v, str) for v in value):
+            value = list(dict.fromkeys(v.strip() for v in value if v.strip()))
+        return value or None
+
+
+class Target(BaseModel):
+    """일정을 넣을 곳. MVP에서는 개인 달력뿐이다."""
+
+    scope: Literal["personal"] = "personal"
+    department: None = None
+    project_id: None = None
+
+
+class CardResponse(BaseModel):
+    """점검 카드와 확인 카드가 함께 쓰는 모양."""
+
+    intent: str
+    entities: Entities
+    target: Target
+    missing_fields: list[Literal["title", "date", "time", "attendees"]]
+    notice: str | None
