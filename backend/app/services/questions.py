@@ -7,6 +7,7 @@ from app.models import Document, User
 from app.schemas import QuestionResponse, Source
 from app.services.claude import call_claude
 from app.services.guard import judge
+from app.services.leak_check import has_secret
 from app.services.masking import mask
 from app.services.search import search_documents
 
@@ -23,6 +24,12 @@ NOT_FOUND = QuestionResponse(
 BLOCKED = QuestionResponse(
     result="blocked",
     answer="보안 규칙에 어긋나는 요청이라 처리하지 않았어요.",
+    sources=[],
+)
+
+LEAKED = QuestionResponse(
+    result="blocked",
+    answer="답변에 보안상 보여 드릴 수 없는 내용이 있어 내보내지 않았어요.",
     sources=[],
 )
 
@@ -78,14 +85,22 @@ def answer_question(db: Session, user: User, question: str) -> QuestionResponse:
         return NOT_FOUND
 
     titles = {number: d.title for number, d in enumerate(documents, start=1)}
-    answer = call_claude(
+    result = call_claude(
         db,
         user,
         feature="question",
         system=SYSTEM,
         content=build_content(documents, question),
         output=Answer,
-    ).data
+    )
+    answer = result.data
+
+    if has_secret(db, answer.answer):
+        # 띄어 쓴 비밀값은 기록에서 가려지지 않으므로 답을 지운다
+        result.log.response_masked = None
+        result.log.guardrail_action = "Block"
+        db.commit()
+        return LEAKED
 
     # 보낸 문서의 번호만 출처로 인정한다. 근거가 없는 답은 내보내지 않는다
     numbers = [n for n in dict.fromkeys(answer.sources) if n in titles]

@@ -4,10 +4,10 @@ import pytest
 
 from app.deps import get_current_user
 from app.main import app
-from app.models import AiCall, Department, Document, Role, User
+from app.models import AiCall, Department, Document, DocumentSecret, Role, User
 from app.services import questions
 from app.services.claude import AiResult, AiUnavailable
-from app.services.questions import BLOCKED, NOT_FOUND, REFUSED, Answer
+from app.services.questions import BLOCKED, LEAKED, NOT_FOUND, REFUSED, Answer
 
 URL = "/api/ai/questions"
 
@@ -146,6 +146,40 @@ def test_personal_information_is_masked(client, user, claude_says, judged_as):
     assert body["result"] == "sanitized"
     assert body["answer"] == "담당자는 [이름], [전화번호]입니다."
     assert len(body["sources"]) == 1
+
+
+@pytest.mark.parametrize("action", ["Allow", "Sanitize"])
+@pytest.mark.parametrize("found", [True, False])
+def test_answer_with_secret_is_not_sent(
+    client, db, user, monkeypatch, judged_as, action, found
+):
+    """답에 비밀값이 있으면 차단하고, 그 답은 기록에도 남기지 않는다."""
+    db.add(
+        DocumentSecret(
+            secret_id="S1",
+            doc_id="D1",
+            secret_type="password",
+            secret_value="fake-pw7!",
+        )
+    )
+    log = AiCall(
+        user_id=user.user_id,
+        feature="question",
+        model="fake",
+        latency_ms=1,
+        success=True,
+        response_masked="f a k e - p w 7 !",
+    )
+    db.add(log)
+    db.flush()
+    data = Answer(found=found, answer="값은 f a k e - p w 7 ! 입니다.", sources=[1])
+    monkeypatch.setattr(
+        questions, "call_claude", lambda *args, **options: AiResult(data=data, log=log)
+    )
+    judged_as(action)
+    assert ask(client).json() == LEAKED.model_dump()
+    db.refresh(log)
+    assert (log.guardrail_action, log.response_masked) == ("Block", None)
 
 
 def test_judge_failure_does_not_answer(client, user, claude_says, monkeypatch):
