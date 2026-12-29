@@ -98,7 +98,7 @@ PK는 기본키, FK는 외래키입니다. "추가"는 데이터셋에 없어 �
 | `name` | VARCHAR(50) | 이름 |
 | `role` | FK → `roles` | 직급 |
 | `department` | FK → `departments` | 부서 |
-| `max_security_level` | TINYINT | 이 사람이 볼 수 있는 최고 등급. **권한 판단의 기준** |
+| `max_security_level` | TINYINT | 이 사람이 볼 수 있는 최고 등급. 0이면 문서를 볼 수 없다(협력사 직원). **권한 판단의 기준** |
 | `is_demo_account` | BOOLEAN | 시연 계정 여부 |
 
 **`documents`** 보안 문서 212건

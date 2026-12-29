@@ -107,7 +107,9 @@ export default function AskPage({ user, turns, setTurns, onExpired }) {
         <div className="chat-room-title">
           <h2>AI 질문</h2>
           <span className="ask-level">
-            나는 {user.max_security_level}등급 문서까지 볼 수 있어요.
+            {user.max_security_level > 0
+              ? `나는 ${user.max_security_level}등급 문서까지 볼 수 있어요.`
+              : '볼 수 있는 문서가 없는 계정이에요.'}
           </span>
         </div>
 

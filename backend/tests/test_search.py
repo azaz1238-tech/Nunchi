@@ -56,6 +56,13 @@ def test_never_returns_documents_above_level(db, user, level):
     assert set(found(db, user, "휴가 규정 4등급 알려줘")) == expected
 
 
+def test_level_zero_reads_nothing(db, user):
+    """협력사 직원(0등급)은 1등급 공개 문서도 볼 수 없다."""
+    user.max_security_level = 0
+    db.flush()
+    assert found(db, user, "휴가 규정 1등급 알려줘") == []
+
+
 def test_best_match_comes_first(db, user):
     """조사가 달라도 찾고, 제목이 맞는 문서가 먼저 나온다."""
     add_document(db, "SERVER", "서버 점검 안내", 1, "매주 점검한다")

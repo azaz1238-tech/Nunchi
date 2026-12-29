@@ -19,7 +19,10 @@ export default function AppLayout({ user, errorMessage, onLogout, onExpired }) {
       <header className="app-header">
         <h1>눈치</h1>
         <p>
-          {user.name} 님 · 문서 {user.max_security_level}등급
+          {user.name} 님 ·{' '}
+          {user.max_security_level > 0
+            ? `문서 ${user.max_security_level}등급`
+            : '문서 열람 불가'}
         </p>
         <button type="button" onClick={onLogout}>
           로그아웃
