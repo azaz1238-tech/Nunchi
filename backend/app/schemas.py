@@ -1,6 +1,9 @@
 """요청과 응답의 모양."""
 
-from pydantic import BaseModel, ConfigDict, Field
+from datetime import datetime
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 class LoginRequest(BaseModel):
@@ -21,3 +24,45 @@ class UserResponse(BaseModel):
     role: str
     department: str
     max_security_level: int
+
+
+class RoomResponse(BaseModel):
+    """채팅방 목록의 한 줄."""
+
+    id: int
+    name: str
+    type: str
+    unread_count: int
+
+
+class MemberResponse(BaseModel):
+    """채팅방 참여자."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: str
+    name: str
+
+
+class MessageRequest(BaseModel):
+    """보낼 메시지. 빈칸만 있는 글은 받지 않는다."""
+
+    content: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+    ]
+
+
+class MessageResponse(BaseModel):
+    """메시지 한 건."""
+
+    id: int
+    sender_id: str
+    sender_name: str
+    content: str
+    created_at: datetime
+
+
+class ReadRequest(BaseModel):
+    """마지막으로 읽은 메시지 번호."""
+
+    last_read_message_id: int
