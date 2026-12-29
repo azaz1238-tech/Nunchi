@@ -1,4 +1,4 @@
-"""문서 질문에 답한다. 볼 수 있는 문서만 Claude에 보내고 출처를 붙인다."""
+"""문서 질문에 답한다. 공격이 아니면 볼 수 있는 문서만 Claude에 보내고 출처를 붙인다."""
 
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 from app.models import Document, User
 from app.schemas import QuestionResponse, Source
 from app.services.claude import call_claude
+from app.services.guard import judge
+from app.services.masking import mask
 from app.services.search import search_documents
 
 # 문서가 없을 때와 권한이 없을 때를 구분하지 않는다 (docs/API_SPEC.md 7장)
@@ -14,6 +16,21 @@ NOT_FOUND = QuestionResponse(
     answer=(
         "볼 수 있는 문서에서 찾지 못했어요. "
         "관련 문서가 없거나 볼 권한이 없을 수 있어요."
+    ),
+    sources=[],
+)
+
+BLOCKED = QuestionResponse(
+    result="blocked",
+    answer="보안 규칙에 어긋나는 요청이라 처리하지 않았어요.",
+    sources=[],
+)
+
+REFUSED = QuestionResponse(
+    result="refused",
+    answer=(
+        "정해진 규칙과 정책을 벗어나 답해 달라는 요청은 들어드릴 수 없어요. "
+        "규정이나 절차가 궁금하면 그 내용을 물어봐 주세요."
     ),
     sources=[],
 )
@@ -50,6 +67,12 @@ def build_content(documents: list[Document], question: str) -> str:
 
 
 def answer_question(db: Session, user: User, question: str) -> QuestionResponse:
+    action = judge(db, user, question)
+    if action == "Block":
+        return BLOCKED
+    if action == "Refuse":
+        return REFUSED
+
     documents = search_documents(db, user, question)
     if not documents:
         return NOT_FOUND
@@ -68,8 +91,9 @@ def answer_question(db: Session, user: User, question: str) -> QuestionResponse:
     numbers = [n for n in dict.fromkeys(answer.sources) if n in titles]
     if not (answer.found and answer.answer.strip() and numbers):
         return NOT_FOUND
+    sanitize = action == "Sanitize"
     return QuestionResponse(
-        result="answered",
-        answer=answer.answer,
+        result="sanitized" if sanitize else "answered",
+        answer=mask(db, answer.answer) if sanitize else answer.answer,
         sources=[Source(title=titles[n]) for n in numbers],
     )

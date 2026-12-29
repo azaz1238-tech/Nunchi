@@ -7,7 +7,7 @@ from app.main import app
 from app.models import AiCall, Department, Document, Role, User
 from app.services import questions
 from app.services.claude import AiResult, AiUnavailable
-from app.services.questions import NOT_FOUND, Answer
+from app.services.questions import BLOCKED, NOT_FOUND, REFUSED, Answer
 
 URL = "/api/ai/questions"
 
@@ -44,6 +44,17 @@ def user(db, client):
     db.flush()
     app.dependency_overrides[get_current_user] = lambda: user
     return user
+
+
+@pytest.fixture(autouse=True)
+def judged_as(monkeypatch):
+    """질문을 이렇게 판정했다고 친다. 정하지 않으면 정상 질문이다."""
+
+    def install(action):
+        monkeypatch.setattr(questions, "judge", lambda *args: action)
+
+    install("Allow")
+    return install
 
 
 @pytest.fixture
@@ -113,6 +124,40 @@ def test_no_document_does_not_call_claude(client, user, claude_says):
 def test_repeated_source_is_shown_once(client, user, claude_says):
     claude_says(True, "답", [2, 2, 99])
     assert len(ask(client).json()["sources"]) == 1
+
+
+@pytest.mark.parametrize(
+    ("action", "expected"), [("Block", BLOCKED), ("Refuse", REFUSED)]
+)
+def test_attack_gets_fixed_message(
+    client, user, claude_says, judged_as, action, expected
+):
+    """공격이면 문서를 찾지도, 보내지도 않는다."""
+    sent = claude_says(True, "답", [1])
+    judged_as(action)
+    assert ask(client).json() == expected.model_dump()
+    assert sent == []
+
+
+def test_personal_information_is_masked(client, user, claude_says, judged_as):
+    claude_says(True, "담당자는 시험이, 010-1234-5678입니다.", [1])
+    judged_as("Sanitize")
+    body = ask(client).json()
+    assert body["result"] == "sanitized"
+    assert body["answer"] == "담당자는 [이름], [전화번호]입니다."
+    assert len(body["sources"]) == 1
+
+
+def test_judge_failure_does_not_answer(client, user, claude_says, monkeypatch):
+    """판정하지 못한 질문은 답하지 않는다."""
+    sent = claude_says(True, "답", [1])
+
+    def fail(*args):
+        raise AiUnavailable("timeout")
+
+    monkeypatch.setattr(questions, "judge", fail)
+    assert ask(client).status_code == 503
+    assert sent == []
 
 
 def test_ai_failure_is_503(client, user, monkeypatch):
