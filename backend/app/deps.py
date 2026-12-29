@@ -1,4 +1,4 @@
-"""여러 API가 함께 쓰는 검사. 로그인이 필요한 API는 get_current_user를 쓴다."""
+"""여러 API가 함께 쓰는 검사. 로그인이 필요하면 CurrentUser, 관리자만 쓰면 AdminUser를 쓴다."""
 
 from typing import Annotated
 
@@ -35,3 +35,20 @@ def get_current_user(
 
 # API 함수에서 "current_user: CurrentUser"로 쓴다
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+# 관리자 직급. 바꾸면 frontend/src/menu.js의 ADMIN_ROLES도 함께 바꾼다
+ADMIN_ROLES = ("System_Admin", "Security_Admin")
+
+
+def require_admin(current_user: CurrentUser) -> User:
+    """관리자만 통과시킨다. 관리자가 아니면 403으로 거절한다."""
+    if current_user.role not in ADMIN_ROLES:
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "NOT_ADMIN", "message": "관리자만 볼 수 있어요."},
+        )
+    return current_user
+
+
+# 관리자 전용 API에서 "current_user: AdminUser"로 쓴다
+AdminUser = Annotated[User, Depends(require_admin)]
