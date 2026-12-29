@@ -1,0 +1,271 @@
+/* 채팅 화면. 색은 화면 틀(AppLayout.css)과 같다. */
+
+/* 채팅은 방 목록과 대화가 각각 스크롤되도록 내용 영역을 꽉 채운다 */
+.app-content.app-content-chat {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
+
+.chat {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 방 목록 */
+.chat-rooms {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 300px;
+  padding: 12px 8px;
+  overflow-y: auto;
+  border-right: 1px solid #cbd2d8;
+  background: #ffffff;
+}
+
+.app-content .chat-rooms h2 {
+  margin: 0 8px 8px;
+  color: #1c2126;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.chat .chat-rooms button {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  justify-content: center;
+  gap: 3px;
+  min-height: 62px;
+  padding: 9px 10px;
+  border: 0;
+  border-top: 1px solid #cbd2d8;
+  background: none;
+  text-align: left;
+}
+
+/* 선택한 방: 연노랑 배경과 왼쪽의 검은 선 */
+.chat .chat-rooms button[aria-current='true'] {
+  background: #fff6d3;
+  box-shadow: inset 3px 0 0 #1c2126;
+}
+
+.chat-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 이름과 미리보기는 넘치면 …으로 줄인다 */
+.chat-room-name,
+.chat-preview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-room-name {
+  font-weight: 700;
+}
+
+.chat-preview,
+.chat-preview-time,
+.chat-count {
+  color: #505a64;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* 방 종류 표시. 색은 시안과 같다 */
+.chat-type {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.chat-type.team {
+  background: #d3e8f8;
+  color: #164870;
+}
+
+.chat-type.project {
+  background: #d6eddd;
+  color: #164d2a;
+}
+
+.chat-type.dm {
+  background: #ffedb0;
+  color: #574000;
+}
+
+.chat-unread {
+  flex-shrink: 0;
+  min-width: 21px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #ffd43b;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 21px;
+  text-align: center;
+}
+
+/* 대화 */
+.chat-room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chat-room-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #cbd2d8;
+  background: #ffffff;
+}
+
+.app-content .chat-room-title h2 {
+  margin: 0;
+  color: #1c2126;
+  font-size: 18px;
+}
+
+/* 넓은 화면에서는 목록이 항상 보이므로 '‹ 목록'을 숨긴다 */
+.chat .chat-back {
+  display: none;
+}
+
+.chat-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.chat-message {
+  align-self: flex-start;
+  max-width: 75%;
+}
+
+/* 내가 보낸 메시지는 오른쪽에 둔다 */
+.chat-message.mine {
+  align-self: flex-end;
+  text-align: right;
+}
+
+.chat-meta {
+  color: #5b646d;
+  font-size: 12px;
+}
+
+.chat-bubble {
+  display: inline-block;
+  padding: 9px 14px;
+  border: 1px solid #cbd2d8;
+  border-radius: 14px 14px 14px 3px; /* 말풍선 꼬리는 왼쪽 아래 */
+  background: #ffffff;
+  text-align: left;
+  white-space: pre-wrap; /* 줄바꿈을 그대로 보여 준다 */
+  overflow-wrap: anywhere; /* 긴 글자가 화면 밖으로 나가지 않게 한다 */
+}
+
+.chat-message.mine .chat-bubble {
+  border-color: #1c2126;
+  border-radius: 14px 14px 3px 14px; /* 내 말풍선 꼬리는 오른쪽 아래 */
+  background: #1c2126;
+  color: #ffffff;
+}
+
+.chat-loading {
+  padding: 4px 16px;
+  color: #5b646d;
+}
+
+.chat-error {
+  padding: 4px 16px;
+  color: #b3261e;
+}
+
+/* 입력 카드 */
+.chat-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 16px 16px;
+  padding: 14px 16px;
+  border: 1px solid #cbd2d8;
+  border-radius: 14px 14px 14px 3px;
+  background: #ffffff;
+}
+
+.chat-form label {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 5px;
+  font-weight: 700;
+}
+
+.chat-form textarea {
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid #7b8690;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1c2126;
+  font: inherit;
+  font-weight: 400;
+  resize: none;
+}
+
+.chat .chat-send {
+  align-self: flex-end; /* 입력칸 아래 오른쪽에 둔다 */
+  min-height: 44px;
+  padding: 6px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #1c2126;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.chat .chat-send:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 좁은 화면: 방 목록과 대화를 따로 보여 준다 */
+@media (max-width: 719px) {
+  .chat-rooms {
+    width: 100%;
+    border-right: 0;
+  }
+
+  .chat.open .chat-rooms {
+    display: none;
+  }
+
+  .chat .chat-back {
+    display: block;
+    padding: 4px 10px;
+    border: 1px solid #cbd2d8;
+    border-radius: 8px;
+    background: #ffffff;
+  }
+}

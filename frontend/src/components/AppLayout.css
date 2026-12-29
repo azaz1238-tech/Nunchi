@@ -34,7 +34,8 @@
 .app-header h1 {
   margin: 0 auto 0 0;
   color: #1c2126;
-  font-size: 22px;
+  font-size: 21px;
+  font-weight: 700;
 }
 
 .app-header button {
