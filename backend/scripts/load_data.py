@@ -39,6 +39,13 @@ def read_source() -> dict:
     return rows
 
 
+def block_partner_documents(rows: dict) -> None:
+    """협력사 직원은 문서를 볼 수 없다. 데이터셋의 2등급 대신 0등급으로 넣는다."""
+    for row in rows[Role] + rows[User]:
+        if row["role"] == "Partner":
+            row["max_security_level"] = 0
+
+
 def add_login(users: list[dict]) -> None:
     """로그인 아이디는 직원 번호, 처음 비밀번호는 .env의 SEED_PASSWORD다."""
     password = os.environ.get("SEED_PASSWORD", "")
@@ -66,6 +73,7 @@ def check_masked(rows: dict) -> None:
 
 def main() -> None:
     rows = read_source()
+    block_partner_documents(rows)
     add_login(rows[User])
     check_masked(rows)
     with SessionLocal() as db:
