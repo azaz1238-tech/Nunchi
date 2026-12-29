@@ -8,8 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 class LoginRequest(BaseModel):
     """로그인 요청. 길이를 제한해 지나치게 큰 입력을 막는다."""
 
-    login_id: str = Field(min_length=1, max_length=50)
-    password: str = Field(min_length=1, max_length=200)
+    login_id: str = Field(min_length=1, max_length=20)
+    password: str = Field(min_length=1, max_length=64)
 
 
 class UserResponse(BaseModel):

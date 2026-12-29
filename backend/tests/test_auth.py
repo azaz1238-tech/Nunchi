@@ -75,12 +75,26 @@ def test_wrong_password_and_unknown_id_look_the_same(client, account):
 
 def test_too_long_password_is_rejected(client, account):
     """bcrypt가 처리하지 못하는 길이도 서버 오류 없이 거절한다."""
+    # 글자 수는 64자 이하지만 한글은 한 글자가 3바이트라 72바이트를 넘는다
     response = client.post(
         "/api/auth/login",
-        json={"login_id": account["login_id"], "password": "a" * 100},
+        json={"login_id": account["login_id"], "password": "가" * 30},
     )
 
     assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("login_id", "password"),
+    [("a" * 21, "password"), ("test_user", "a" * 65)],
+)
+def test_over_length_limit_returns_422(client, login_id, password):
+    """아이디 20자, 비밀번호 64자를 넘으면 받지 않는다."""
+    response = client.post(
+        "/api/auth/login", json={"login_id": login_id, "password": password}
+    )
+
+    assert response.status_code == 422
 
 
 def test_invalid_input_returns_default_422(client):

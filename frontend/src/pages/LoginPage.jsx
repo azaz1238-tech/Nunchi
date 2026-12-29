@@ -64,7 +64,7 @@ export default function LoginPage({ notice, onLogin }) {
             <input
               value={loginId}
               onChange={(event) => setLoginId(event.target.value)}
-              maxLength={50}
+              maxLength={20}
               autoComplete="username"
               autoFocus
             />
@@ -75,7 +75,7 @@ export default function LoginPage({ notice, onLogin }) {
               type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              maxLength={200}
+              maxLength={64}
               autoComplete="current-password"
             />
           </label>

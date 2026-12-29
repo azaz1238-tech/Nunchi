@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { fetchMe, logout } from './api.js'
+import AppLayout from './components/AppLayout.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 
 function App() {
@@ -46,16 +47,12 @@ function App() {
     return <LoginPage notice={notice} onLogin={handleLogin} />
   }
 
-  // 채팅과 달력을 만들기 전까지 보여주는 임시 화면
   return (
-    <main>
-      <h1>{user.name} 님, 반가워요.</h1>
-      <p>문서 {user.max_security_level}등급</p>
-      {errorMessage && <p role="alert">{errorMessage}</p>}
-      <button type="button" onClick={handleLogout}>
-        로그아웃
-      </button>
-    </main>
+    <AppLayout
+      user={user}
+      errorMessage={errorMessage}
+      onLogout={handleLogout}
+    />
   )
 }
 
