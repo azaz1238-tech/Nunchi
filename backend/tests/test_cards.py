@@ -69,11 +69,11 @@ def test_no_end_time_without_start():
 @pytest.mark.parametrize(
     ("intent", "words"),
     [
-        ("schedule_update", "아직 지원하지 않아요"),
-        ("room_booking", "아직 지원하지 않아요"),
-        ("survey_create", "아직 지원하지 않아요"),
+        ("meeting_reschedule", "아직 지원하지 않아요"),
+        ("room_reserve", "아직 지원하지 않아요"),
+        ("survey_request", "아직 지원하지 않아요"),
         ("file_search", "AI 질문에서 찾아보세요"),
-        ("unknown", "무엇을"),
+        ("unclear", "무엇을"),
     ],
 )
 def test_other_requests_get_notice_only(intent, words):

@@ -19,19 +19,18 @@ from app.services.rooms import require_member
 # 함께 보낼 최근 메시지 수
 RECENT_LIMIT = 20
 
-# TODO: schedule_create와 file_search 말고는 임시 이름이다. 데이터셋의 intent 값에 맞춘다
 type Intent = Literal[
     "schedule_create",
-    "schedule_update",
+    "meeting_reschedule",
     "file_search",
-    "room_booking",
+    "room_reserve",
     "task_create",
     "attendance_check",
     "notice_send",
     "interview_schedule",
-    "mentoring_request",
-    "survey_create",
-    "unknown",
+    "tech_consult_request",
+    "survey_request",
+    "unclear",
 ]
 
 SYSTEM = """너는 사내 채팅의 글에서 업무 요청의 종류와 일정 정보를 뽑는다.
@@ -41,16 +40,16 @@ SYSTEM = """너는 사내 채팅의 글에서 업무 요청의 종류와 일정 
 
 intent는 text가 무엇을 하려는 글인지로 고른다. 짧은 답이면 앞의 대화를 함께 본다.
 - schedule_create: 회의, 회식, 교육 같은 일정을 새로 잡는다
-- schedule_update: 이미 있는 일정의 날짜나 시간을 바꾼다
+- meeting_reschedule: 이미 있는 일정의 날짜나 시간을 바꾼다
 - file_search: 파일이나 문서를 찾는다
-- room_booking: 회의실을 예약한다
+- room_reserve: 회의실을 예약한다
 - task_create: 할 일을 만들거나 맡긴다
 - attendance_check: 출근, 휴가 같은 근태를 확인한다
 - notice_send: 공지를 보낸다
 - interview_schedule: 면접 일정을 잡는다
-- mentoring_request: 기술 자문이나 멘토링을 부탁한다
-- survey_create: 설문을 만든다
-- unknown: 위에 없거나 무엇을 원하는지 알 수 없다
+- tech_consult_request: 기술 자문이나 멘토링을 부탁한다
+- survey_request: 설문을 만든다
+- unclear: 위에 없거나 무엇을 원하는지 알 수 없다
 
 entities는 text에서 찾고, 없으면 recent_messages에서 같은 일에 관한 것만 찾는다.
 서로 다르면 나중에 말한 값을 쓴다. 어디에도 없는 값은 짐작하지 말고 null로 둔다.
@@ -64,7 +63,7 @@ entities는 text에서 찾고, 없으면 recent_messages에서 같은 일에 관
   end_time은 끝나는 시각이나 걸리는 시간을 말했을 때만 채운다
 - attendees: 함께할 사람이나 팀의 이름. 글에 나온 대로 쓰되 "님" 같은 호칭은 뺀다.
   대화에 참여했다는 이유만으로 넣지 않는다
-- schedule_update이면 date, time, end_time에 바뀐 뒤의 값을 넣는다"""
+- meeting_reschedule이면 date, time, end_time에 바뀐 뒤의 값을 넣는다"""
 
 
 class Extracted(BaseModel):
