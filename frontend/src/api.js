@@ -27,6 +27,9 @@ async function request(path, options = {}) {
       response.status === 422 ? '입력한 내용을 확인해 주세요.' : NETWORK_MESSAGE
     const error = new Error(body?.detail?.message ?? fallback)
     error.status = response.status
+    // 같은 409라도 이유가 다르므로 코드로 구분한다. conflicts는 일정이 겹칠 때만 온다
+    error.code = body?.detail?.code
+    error.conflicts = body?.detail?.conflicts ?? []
     throw error
   }
   return body
@@ -82,6 +85,35 @@ export function checkMessage(roomId, content) {
     method: 'POST',
     body: JSON.stringify({ content }),
   })
+}
+
+// 메시지로 확인 카드를 만든다. 달력에는 넣지 않는다
+export function createRequest(messageId) {
+  return request('/api/requests', {
+    method: 'POST',
+    body: JSON.stringify({ message_id: messageId }),
+  })
+}
+
+// 확인 카드의 내용을 고친다. entities는 바뀌지 않은 값까지 모두 보낸다
+export function changeRequest(requestId, entities) {
+  return request(`/api/requests/${requestId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ entities }),
+  })
+}
+
+// 확인 카드의 일정을 내 달력에 넣는다. ignoreConflict가 참이면 겹쳐도 넣는다
+export function approveRequest(requestId, ignoreConflict) {
+  return request(`/api/requests/${requestId}/approve`, {
+    method: 'POST',
+    body: JSON.stringify({ ignore_conflict: ignoreConflict }),
+  })
+}
+
+// 달력에 넣지 않고 확인 카드를 닫는다
+export function closeRequest(requestId) {
+  return request(`/api/requests/${requestId}/close`, { method: 'POST' })
 }
 
 // 마지막으로 읽은 메시지를 저장한다

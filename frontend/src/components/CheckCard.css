@@ -7,11 +7,12 @@
   gap: 8px;
   max-height: 55%; /* 카드가 길어져도 대화와 입력칸이 보이게 한다 */
   margin: 0 16px 10px;
-  padding: 12px 16px;
+  padding: 12px 16px 0; /* 아래 여백은 버튼 줄(check-footer)에 둔다 */
   overflow-y: auto;
   border: 1px solid #cbd2d8;
   border-radius: 14px;
-  background: #fff6d3;
+  --card-background: #fff6d3; /* 카드와 버튼 줄이 함께 쓰는 바탕색 */
+  background: var(--card-background);
   color: #1c2126;
 }
 
@@ -50,6 +51,17 @@
 
 .check-warning {
   color: #b3261e;
+}
+
+/* 카드가 길어져도 버튼과 바로 위 안내는 카드 아래쪽에 항상 보이게 한다 */
+.check-footer {
+  display: flex;
+  position: sticky;
+  bottom: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 12px;
+  background: var(--card-background); /* 뒤로 지나가는 내용이 비치지 않게 한다 */
 }
 
 .check-choices,

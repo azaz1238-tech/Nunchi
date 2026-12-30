@@ -196,31 +196,32 @@ export default function CheckCard({
         <p className="check-notice">{notice}</p>
       )}
 
-      {tooLong && (
-        <p className="check-warning">1,000자를 넘어 덧붙일 수 없어요.</p>
-      )}
-
-      <div className="check-actions">
-        {isSchedule && (
-          <>
-            <button
-              type="button"
-              className="check-primary"
-              disabled={
-                sending || remaining.length > 0 || hasConflicts || tooLong
-              }
-              onClick={() => onSend(finalText)}
-            >
-              이대로 보내기
-            </button>
-            <button type="button" disabled={sending} onClick={onEdit}>
-              고치기
-            </button>
-          </>
+      <div className="check-footer">
+        {tooLong && (
+          <p className="check-warning">1,000자를 넘어 덧붙일 수 없어요.</p>
         )}
-        <button type="button" disabled={sending} onClick={() => onSend(content)}>
-          원래대로 보내기
-        </button>
+        <div className="check-actions">
+          {isSchedule && (
+            <>
+              <button
+                type="button"
+                className="check-primary"
+                disabled={
+                  sending || remaining.length > 0 || hasConflicts || tooLong
+                }
+                onClick={() => onSend(finalText)}
+              >
+                이대로 보내기
+              </button>
+              <button type="button" disabled={sending} onClick={onEdit}>
+                고치기
+              </button>
+            </>
+          )}
+          <button type="button" disabled={sending} onClick={() => onSend(content)}>
+            원래대로 보내기
+          </button>
+        </div>
       </div>
     </section>
   )
