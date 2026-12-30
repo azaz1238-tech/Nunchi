@@ -43,7 +43,7 @@ export default function CheckCard({
   onClose,
 }) {
   const { intent, entities, missing_fields: missingFields, notice } = card
-  // 겹치는 일정. 서버가 아직 보내지 않으면 undefined다
+  // 겹치는 내 일정. 날짜나 시간이 빠진 문장이면 서버는 확인하지 않고 빈 목록을 보낸다
   const { conflicts } = card
   const [members, setMembers] = useState([])
   const [chosenNames, setChosenNames] = useState([])
@@ -84,7 +84,7 @@ export default function CheckCard({
       !(field === 'attendees' && chosenNames.length > 0) &&
       !(field === 'date' && chosenDate),
   )
-  const hasConflicts = conflicts?.length > 0
+  const hasConflicts = conflicts.length > 0
 
   // 상황 제목. 겹침이 있으면 빠진 항목이 있어도 겹침을 먼저 알린다
   let heading = '보내기 좋은 문장이에요'
@@ -92,8 +92,8 @@ export default function CheckCard({
     heading = '앗, 겹치는 일정이 있어요'
   } else if (remaining.length > 0) {
     heading = '빠진 정보가 있어요'
-  } else if (conflicts === undefined) {
-    // 겹침을 확인하지 못한 상태에서는 좋다고 말하지 않는다
+  } else if (chosenDate) {
+    // 버튼으로 고른 날짜는 겹침을 확인하지 않았으므로 좋다고 말하지 않는다
     heading = '빠진 정보가 없어요'
   }
 
@@ -143,7 +143,7 @@ export default function CheckCard({
             <dd>{time || '-'}</dd>
           </dl>
 
-          {conflicts?.map((conflict) => (
+          {conflicts.map((conflict) => (
             <p key={conflict.id} className="check-warning">
               같은 시간에 ‘{conflict.title}’ 일정이 있어요.
             </p>
