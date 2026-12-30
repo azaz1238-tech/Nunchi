@@ -108,7 +108,7 @@ class ReadRequest(BaseModel):
 class Entities(BaseModel):
     """일정 정보. 못 찾은 값은 None이다."""
 
-    title: str | None
+    title: Annotated[str, Field(max_length=200)] | None
     date: date | None
     time: ClockTime | None
     end_time: ClockTime | None
@@ -141,3 +141,40 @@ class CardResponse(BaseModel):
     target: Target
     missing_fields: list[Literal["title", "date", "time", "attendees"]]
     notice: str | None
+
+
+class SourceMessage(BaseModel):
+    """카드를 만든 근거 메시지."""
+
+    id: int
+    content: str
+
+
+class RequestResponse(CardResponse):
+    """확인 카드."""
+
+    id: int
+    status: str
+    source_message: SourceMessage
+
+
+class RequestCreate(BaseModel):
+    """확인 카드를 만들 메시지."""
+
+    message_id: int
+
+
+class RequestChange(BaseModel):
+    """고친 내용. 바꾸지 않은 항목까지 모두 보낸다."""
+
+    entities: Entities
+
+
+class ApproveRequest(BaseModel):
+    """ignore_conflict가 참이면 겹쳐도 넣는다."""
+
+    ignore_conflict: bool = False
+
+
+class ApproveResponse(BaseModel):
+    event_id: int

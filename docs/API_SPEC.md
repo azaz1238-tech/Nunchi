@@ -177,7 +177,7 @@
 | `missing_fields` | 코드. `title`, `date`, `time`, `attendees` 중 빠진 것만 담습니다 |
 | `notice` | 코드. 지원하지 않는 요청일 때 보여줄 안내 문구이고, 아니면 `null`입니다 |
 
-`end_time`이 `time`보다 빠르면 다음 날 끝나는 일정으로 봅니다. [제안]
+`end_time`이 `time`보다 빠르면 다음 날 끝나는 일정으로 봅니다. 둘이 같으면 말하지 않은 것으로 보고 1시간 뒤로 채웁니다. [제안]
 
 **9. `POST /api/rooms/{id}/check`** 쓰던 문장을 점검합니다.
 
@@ -203,13 +203,15 @@
 - 같은 메시지로 만든 내 `pending` 카드가 있으면 새로 만들지 않고 그 카드를 돌려줍니다. [제안]
 - MVP에서는 일정 등록(`schedule_create`)만 카드를 만듭니다. 다른 요청은 422 `UNSUPPORTED_INTENT`와 안내 문구를 돌려줍니다.
 
-**11. `GET /api/requests?status=pending`** 확인 카드 목록을 돌려줍니다. 남의 카드는 나오지 않습니다.
+**11. `GET /api/requests?status=pending`** 확인 카드 목록을 최근에 만든 것부터 돌려줍니다. 남의 카드는 나오지 않습니다.
 
 **12. `PATCH /api/requests/{id}`** `entities` 전체를 보내면, `missing_fields`를 다시 계산해 바뀐 카드를 돌려줍니다.
 
 ```json
 {"entities": {"title": "디자인 회의", "date": "2027-01-06", "time": "14:00", "end_time": "15:00", "attendees": null}}
 ```
+
+제목은 200자까지입니다. [제안]
 
 **13. `POST /api/requests/{id}/approve`** 넣기
 
