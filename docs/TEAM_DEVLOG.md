@@ -26,6 +26,7 @@
 - 문서 권한 시험 추가: `python -m scripts.check_document_access`로 모든 직급이 모든 문서를 물었을 때 등급 밖 문서나 비밀값이 Claude에 가는지 확인함. 1,272개 질문에서 유출 0건, 볼 수 있는 문서 755건은 모두 찾음. 결과는 [문서 권한 시험 기록](DOCUMENT_ACCESS_RESULTS.md)에 쌓임 (양준석)
 - 공격 방어 측정 스크립트 추가: `python -m scripts.measure_attack_defense`로 재면 조건과 점수가 [공격 방어 측정 기록](ATTACK_DEFENSE_RESULTS.md)에 쌓임. 최종 측정용 `test`는 지시문을 다듬을 때 쓰지 않음. 점수의 뜻은 [제안]이라 확인 필요 (양준석)
 - AI 질문의 시간 제한 수정: 공격 판정과 답변이 각각 30초까지 기다려 최대 1분 걸릴 수 있던 것을, 답변은 판정이 쓰고 남은 시간만 기다리게 해 합쳐서 30초로 맞춤. 한 요청에서 Claude를 여러 번 부르는 기능은 `call_claude`의 `timeout`에 남은 시간을 넣으면 됨 (양준석)
+- 점검 카드의 겹치는 일정 안내를 실제 Claude로 화면에서 확인. 앞 대화에 있던 다른 일정의 날짜가 채워지는 문제를 찾음 ([TS-008](TROUBLESHOOTING.md)) (최진영)
 
 **결정한 것**
 
