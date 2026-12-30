@@ -75,7 +75,7 @@ def call_claude[T: BaseModel](
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
             )
-            log.model = response.model
+            log.model = response.model or model
             log.input_tokens = response.usage.input_tokens
             log.output_tokens = response.usage.output_tokens
             if response.stop_reason == "end_turn":
@@ -93,6 +93,10 @@ def call_claude[T: BaseModel](
             log.error_type = f"http_{error.status_code}"
         except anthropic.APIConnectionError:
             log.error_type = "connection"
+        except (anthropic.APIError, AttributeError, TypeError, ValueError) as error:
+            # 200인데 Claude의 답이 아닌 경우 등. 오류 문구에는 원문이 있을 수 있어
+            # 종류만 남긴다
+            log.error_type = f"unexpected_{type(error).__name__}"[:50]
 
     log.latency_ms = int((time.monotonic() - started) * 1000)
     log.prompt_masked = mask(db, f"{system}\n\n{content}")[:MAX_LOG_LENGTH]

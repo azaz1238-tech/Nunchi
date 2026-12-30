@@ -1,5 +1,6 @@
 """AI 호출 기록에 남길 글에서 비밀값, 이름, 연락처를 가린다."""
 
+import json
 import re
 
 from sqlalchemy import select
@@ -25,6 +26,11 @@ def mask(db: Session, text: str) -> str:
         )
     }
     hidden |= {name: "[이름]" for name in db.scalars(select(User.name))}
+    # JSON으로 바꾼 글에서는 따옴표, 역슬래시, 줄바꿈의 모양이 달라진다
+    hidden |= {
+        json.dumps(value, ensure_ascii=False)[1:-1]: label
+        for value, label in hidden.items()
+    }
     for value in sorted(hidden, key=len, reverse=True):
         text = text.replace(value, hidden[value])
     for pattern, label in PATTERNS:
