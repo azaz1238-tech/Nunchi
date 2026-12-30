@@ -143,6 +143,21 @@ class CardResponse(BaseModel):
     notice: str | None
 
 
+class Conflict(BaseModel):
+    """겹치는 내 일정."""
+
+    id: int
+    title: str
+    start_at: datetime
+    end_at: datetime
+
+
+class CheckResponse(CardResponse):
+    """점검 카드."""
+
+    conflicts: list[Conflict]
+
+
 class SourceMessage(BaseModel):
     """카드를 만든 근거 메시지."""
 
