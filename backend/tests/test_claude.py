@@ -121,6 +121,25 @@ def test_success_returns_data_and_masks_log(db, user, fake_claude):
     assert log.response_masked == '{"title":"[이름] [비밀값]"}'
 
 
+@pytest.mark.parametrize("secret", ['fake"pw', "fake\\pw", "fake\npw"])
+def test_log_hides_secret_changed_by_json(db, user, fake_claude, secret):
+    """JSON으로 바꾸면 따옴표, 역슬래시, 줄바꿈의 모양이 달라져도 가린다."""
+    db.add(
+        DocumentSecret(
+            secret_id="S2", doc_id="D1", secret_type="password", secret_value=secret
+        )
+    )
+    db.flush()
+    fake_claude(lambda request: reply(json.dumps({"title": secret})))
+
+    result = call(db, user, json.dumps({"text": secret}, ensure_ascii=False))
+
+    assert result.data.title == secret
+    log = db.scalars(select(AiCall)).one()
+    assert '{"text": "[비밀값]"}' in log.prompt_masked
+    assert log.response_masked == '{"title":"[비밀값]"}'
+
+
 def timeout(request):
     raise httpx2.ReadTimeout("slow", request=request)
 
@@ -139,16 +158,30 @@ def disconnect(request):
         (lambda request: reply("JSON이 아님"), "invalid_output"),
         (lambda request: reply("", "refusal"), "refusal"),
         (lambda request: reply('{"title": ', "max_tokens"), "max_tokens"),
+        # 200이지만 Claude의 답이 아닌 것
+        (
+            lambda request: httpx2.Response(200, text="<html>"),
+            "unexpected_AttributeError",
+        ),
+        (lambda request: httpx2.Response(200, json={}), "unexpected_AttributeError"),
+        (
+            lambda request: httpx2.Response(
+                200, text="{", headers={"content-type": "application/json"}
+            ),
+            "unexpected_JSONDecodeError",
+        ),
     ],
 )
 def test_failure_is_logged(db, user, fake_claude, handler, error_type):
+    """실패해도 기록은 남고, 거기에도 원문은 없다."""
     fake_claude(handler)
 
     with pytest.raises(AiUnavailable):
-        call(db, user)
+        call(db, user, "시험이 비밀번호 fake-pw!")
 
     log = db.scalars(select(AiCall)).one()
     assert (log.success, log.error_type) == (False, error_type)
+    assert "[이름] 비밀번호 [비밀값]" in log.prompt_masked
     assert log.response_masked is None
 
 
