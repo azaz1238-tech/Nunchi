@@ -10,7 +10,7 @@ from app.deps import CurrentUser
 from app.schemas import (
     ApproveRequest,
     ApproveResponse,
-    CardResponse,
+    CheckResponse,
     MessageRequest,
     RequestChange,
     RequestCreate,
@@ -23,14 +23,14 @@ router = APIRouter(prefix="/api", tags=["메시지 어시스턴트"])
 Database = Annotated[Session, Depends(get_db)]
 
 
-@router.post("/rooms/{room_id}/check", response_model=CardResponse)
+@router.post("/rooms/{room_id}/check", response_model=CheckResponse)
 def check(
     room_id: int,
     request: MessageRequest,
     current_user: CurrentUser,
     db: Database,
 ):
-    """보내기 전의 글에서 빠진 정보를 찾는다. 저장하지 않는다."""
+    """보내기 전의 글에서 빠진 정보와 겹치는 내 일정을 찾는다. 저장하지 않는다."""
     return cards.check_message(db, current_user, room_id, request.content)
 
 

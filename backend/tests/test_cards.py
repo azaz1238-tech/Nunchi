@@ -4,6 +4,7 @@ from datetime import datetime
 
 import pytest
 from sqlalchemy import func, select
+from test_requests import add_event
 
 from app.deps import COOKIE_NAME
 from app.models import Message, Request
@@ -111,7 +112,77 @@ def test_check_returns_card_of_the_spec(client, chat, claude_extracts):
         "target": {"scope": "personal", "department": None, "project_id": None},
         "missing_fields": ["time", "attendees"],
         "notice": None,
+        "conflicts": [],
     }
+
+
+def test_check_shows_my_conflict(client, db, chat, claude_extracts):
+    """빠진 항목이 있어도 날짜와 시간이 있으면 겹침을 알린다."""
+    event_id = add_event(db, "2027-01-06T15:00", "2027-01-06T16:00")
+    claude_extracts(**FULL | {"title": None, "attendees": None})
+    login(client, chat["me"])
+
+    result = check(client, chat["room"]).json()
+
+    assert result["conflicts"] == [
+        {
+            "id": event_id,
+            "title": "기존 일정",
+            "start_at": "2027-01-06T15:00:00",
+            "end_at": "2027-01-06T16:00:00",
+        }
+    ]
+    assert result["missing_fields"] == ["title", "attendees"]
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "conflict"),
+    [("14:30", "15:30", True), ("15:00", "16:00", False)],
+)
+def test_check_compares_with_the_filled_end_time(
+    client, db, chat, claude_extracts, start, end, conflict
+):
+    """끝나는 시간을 말하지 않으면 1시간짜리로 보고 비교한다."""
+    add_event(db, f"2027-01-06T{start}", f"2027-01-06T{end}")
+    claude_extracts(**FULL | {"end_time": None})
+    login(client, chat["me"])
+    assert bool(check(client, chat["room"]).json()["conflicts"]) is conflict
+
+
+def test_check_finds_conflict_after_midnight(client, db, chat, claude_extracts):
+    add_event(db, "2027-01-07T00:00", "2027-01-07T01:00")
+    claude_extracts(**FULL | {"time": "23:30", "end_time": "00:30"})
+    login(client, chat["me"])
+    assert len(check(client, chat["room"]).json()["conflicts"]) == 1
+
+
+def test_check_hides_events_of_others(client, db, chat, claude_extracts):
+    """참석자의 일정과 겹쳐도 남의 일정은 보여주지 않는다."""
+    add_event(db, "2027-01-06T14:00", "2027-01-06T15:00", user="b")
+    claude_extracts(**FULL)
+    login(client, chat["me"])
+    assert check(client, chat["room"]).json()["conflicts"] == []
+
+
+@pytest.mark.parametrize(
+    ("intent", "changes"),
+    [
+        ("schedule_create", {"date": None}),
+        ("schedule_create", {"time": None, "end_time": None}),
+        ("room_reserve", {}),
+        ("meeting_reschedule", {"end_time": None}),
+    ],
+)
+def test_check_skips_conflicts_when_not_comparable(
+    client, db, chat, claude_extracts, intent, changes
+):
+    """날짜나 시간이 없거나 일정 등록이 아니면 겹침을 찾지 않는다."""
+    add_event(db, "2027-01-06T14:00", "2027-01-06T15:00")
+    claude_extracts(intent, **FULL | changes)
+    login(client, chat["me"])
+    response = check(client, chat["room"])
+    assert response.status_code == 200
+    assert response.json()["conflicts"] == []
 
 
 def test_check_uses_content_and_present_time(

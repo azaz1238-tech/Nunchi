@@ -1,14 +1,12 @@
 """확인 카드. 카드 주인이 넣기를 눌러야만 일정이 달력에 들어간다."""
 
-from datetime import datetime, time, timedelta
-
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import Message, Request, RequestHistory, User
 from app.repositories import requests
 from app.schemas import Entities, RequestResponse, SourceMessage
-from app.services.cards import build_card, fill_end_time, find_missing
+from app.services.cards import build_card, event_period, fill_end_time, find_missing
 from app.services.events import add_personal_event, lock_user
 from app.services.extract import extract_request
 from app.services.rooms import require_member
@@ -140,10 +138,7 @@ def approve_request(
     if missing:
         raise error(422, "MISSING_FIELDS", f"먼저 채워 주세요: {', '.join(missing)}")
 
-    start_at = datetime.combine(entities.date, time.fromisoformat(entities.time))
-    end_at = datetime.combine(entities.date, time.fromisoformat(entities.end_time))
-    if end_at <= start_at:
-        end_at += timedelta(days=1)  # 자정을 넘겨 끝나는 일정
+    start_at, end_at = event_period(entities)
     event = add_personal_event(
         db, user, entities.title, start_at, end_at, ignore_conflict=ignore_conflict
     )
