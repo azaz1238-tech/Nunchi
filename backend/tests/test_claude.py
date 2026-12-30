@@ -140,6 +140,40 @@ def test_log_hides_secret_changed_by_json(db, user, fake_claude, secret):
     assert log.response_masked == '{"title":"[비밀값]"}'
 
 
+def test_waits_only_given_time(db, user, fake_claude):
+    waits = []
+
+    def handler(request):
+        waits.append(request.extensions["timeout"]["read"])
+        return reply('{"title": "회의"}')
+
+    fake_claude(handler)
+    options = {"feature": "test", "system": "s", "content": "c", "output": Answer}
+    call_claude(db, user, **options)
+    call_claude(db, user, **options, timeout=12.5)
+    assert waits == [30, 12.5]
+
+
+@pytest.mark.parametrize("left", [0, -1])
+def test_no_time_left_is_timeout_without_calling(db, user, fake_claude, left):
+    sent = fake_claude(lambda request: reply('{"title": "회의"}'))
+
+    with pytest.raises(AiUnavailable):
+        call_claude(
+            db,
+            user,
+            feature="test",
+            system="s",
+            content="c",
+            output=Answer,
+            timeout=left,
+        )
+
+    assert sent == []
+    log = db.scalars(select(AiCall)).one()
+    assert (log.success, log.error_type) == (False, "timeout")
+
+
 def timeout(request):
     raise httpx2.ReadTimeout("slow", request=request)
 

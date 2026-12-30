@@ -43,10 +43,12 @@ def call_claude[T: BaseModel](
     content: str,
     output: type[T],
     effort: Literal["low", "medium", "high"] = "low",
+    timeout: float = TIMEOUT_SECONDS,
 ) -> AiResult[T]:
     """Claude를 부르고 output 모양의 답을 돌려준다. 실패하면 AiUnavailable을 낸다.
 
     system에는 지시를, content에는 사용자 글과 문서를 넣는다.
+    한 요청에서 여러 번 부를 때는 timeout에 남은 시간(초)을 넣는다.
     성공과 실패를 모두 가려서 기록하고 commit하므로, 다른 저장을 하기 전에 부른다.
     """
     model = os.environ.get("CLAUDE_MODEL") or DEFAULT_MODEL
@@ -56,10 +58,13 @@ def call_claude[T: BaseModel](
 
     if not os.environ.get("ANTHROPIC_API_KEY"):
         log.error_type = "no_api_key"
+    elif timeout <= 0:
+        log.error_type = "timeout"  # 앞의 호출이 시간을 다 썼다
     else:
         try:
             response = get_client().beta.messages.create(
                 model=model,
+                timeout=timeout,
                 max_tokens=MAX_TOKENS,
                 system=system,
                 messages=[{"role": "user", "content": content}],

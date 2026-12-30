@@ -211,3 +211,25 @@ def test_login_is_required(client):
 @pytest.mark.parametrize("question", ["", "   ", "가" * 1001])
 def test_bad_question_is_rejected(client, user, question):
     assert ask(client, question).status_code == 422
+
+
+def test_answer_gets_only_time_left_after_judging(client, user, monkeypatch):
+    """판정과 답변을 합쳐 30초를 넘지 않는다."""
+    now = [1000.0]
+    waits = []
+
+    def slow_judge(*args):
+        now[0] += 21
+        return "Allow"
+
+    def fake(db, user, *, timeout, **options):
+        waits.append(timeout)
+        data = Answer(found=True, answer="답", sources=[1])
+        return AiResult(data=data, log=AiCall())
+
+    monkeypatch.setattr(questions, "monotonic", lambda: now[0])
+    monkeypatch.setattr(questions, "judge", slow_judge)
+    monkeypatch.setattr(questions, "call_claude", fake)
+
+    assert ask(client).status_code == 200
+    assert waits == [9]
