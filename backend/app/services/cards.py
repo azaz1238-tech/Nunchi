@@ -28,14 +28,20 @@ def one_hour_later(time: str) -> str:
     return f"{(int(hour) + 1) % 24:02}:{minute}"
 
 
+def fill_end_time(entities: Entities) -> Entities:
+    """끝나는 시간이 없거나 시작과 같으면 시작 1시간 뒤로 채운다."""
+    if entities.time and entities.end_time in (None, entities.time):
+        end_time = one_hour_later(entities.time)
+        return entities.model_copy(update={"end_time": end_time})
+    return entities
+
+
 def build_card(extracted: Extracted) -> CardResponse:
     """일정 등록이면 빠진 항목을 찾고, 다른 요청이면 안내 문구만 넣는다."""
     intent, entities = extracted.intent, extracted.entities
     missing, notice = [], None
     if intent == "schedule_create":
-        if entities.time and not entities.end_time:
-            end_time = one_hour_later(entities.time)
-            entities = entities.model_copy(update={"end_time": end_time})
+        entities = fill_end_time(entities)
         missing = find_missing(entities)
     else:
         notice = NOTICES.get(intent, NOT_SUPPORTED)
