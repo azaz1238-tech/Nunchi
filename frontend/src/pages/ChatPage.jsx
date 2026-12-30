@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import {
+  checkMessage,
   fetchMembers,
   fetchMessages,
   fetchRooms,
   markRead,
   sendMessage,
 } from '../api.js'
+import CheckCard from '../components/CheckCard.jsx'
 import './ChatPage.css'
 
 // 새 메시지와 안 읽은 개수를 확인하는 간격(밀리초)
@@ -54,8 +56,15 @@ function ChatRoom({ room, user, onBack, onExpired }) {
   const [sendError, setSendError] = useState('')
   // 1:1 대화가 아닌 방의 인원수. null: 아직 모름
   const [memberCount, setMemberCount] = useState(null)
+  // 점검 결과와 점검한 문장. null: 카드를 닫은 상태
+  const [check, setCheck] = useState(null)
+  const [checking, setChecking] = useState(false)
+  const [checkError, setCheckError] = useState('')
 
   const listRef = useRef(null)
+  const inputRef = useRef(null)
+  // 점검을 새로 하거나 취소할 때마다 늘린다. 늦게 도착한 이전 결과를 버리는 데 쓴다
+  const checkNumberRef = useRef(0)
   // 맨 아래를 보고 있으면 새 메시지가 왔을 때 따라 내려간다
   const atBottomRef = useRef(true)
   // 지난 메시지를 붙이기 전의 높이. 붙인 뒤에도 보던 위치를 유지하는 데 쓴다
@@ -133,7 +142,7 @@ function ChatRoom({ room, user, onBack, onExpired }) {
     }
   }, [room.id, room.type])
 
-  // 메시지가 바뀌면 스크롤 위치를 맞춘다
+  // 메시지가 바뀌거나 점검 카드가 열려 목록 높이가 달라지면 스크롤 위치를 맞춘다
   useLayoutEffect(() => {
     const list = listRef.current
     if (heightBeforeRef.current !== null) {
@@ -142,7 +151,7 @@ function ChatRoom({ room, user, onBack, onExpired }) {
     } else if (atBottomRef.current) {
       list.scrollTop = list.scrollHeight
     }
-  }, [messages])
+  }, [messages, check])
 
   async function loadOlder() {
     setLoadingOlder(true)
@@ -175,15 +184,52 @@ function ChatRoom({ room, user, onBack, onExpired }) {
 
   const canSend = draft.trim() !== '' && !sending
 
-  async function handleSubmit(event) {
-    event.preventDefault()
-    if (!canSend) {
+  // 점검 카드를 닫고, 진행 중인 점검이 있으면 그 결과는 버린다
+  function closeCheck() {
+    checkNumberRef.current += 1
+    setCheck(null)
+    setChecking(false)
+    setCheckError('')
+  }
+
+  async function handleCheck() {
+    closeCheck()
+    if (draft.trim() === '') {
+      setCheckError('점검할 문장을 써 주세요.')
       return
     }
+    const number = checkNumberRef.current
+    setChecking(true)
+    try {
+      const card = await checkMessage(room.id, draft)
+      if (number === checkNumberRef.current) {
+        setCheck({ card, content: draft })
+        setChecking(false)
+      }
+    } catch (error) {
+      if (error.status === 401) {
+        onExpired()
+        return
+      }
+      if (number === checkNumberRef.current) {
+        // AI가 실패해도 문장은 남아 있어 '보내기'로 보낼 수 있다
+        setCheckError(
+          error.status === 503
+            ? '지금은 AI를 쓸 수 없어요. 잠시 뒤 다시 시도해 주세요.'
+            : error.message,
+        )
+        setChecking(false)
+      }
+    }
+  }
+
+  // 보내기 버튼과 점검 카드가 함께 쓴다
+  async function send(content) {
+    closeCheck()
     setSending(true)
     setSendError('')
     try {
-      const sent = await sendMessage(room.id, draft)
+      const sent = await sendMessage(room.id, content)
       atBottomRef.current = true
       setMessages((current) => mergeMessages(current ?? [], [sent]))
       setDraft('')
@@ -196,6 +242,19 @@ function ChatRoom({ room, user, onBack, onExpired }) {
       setSendError('메시지를 보내지 못했어요. 다시 시도해 주세요.')
     }
     setSending(false)
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    if (canSend) {
+      send(draft)
+    }
+  }
+
+  // 고치기: 문장은 입력칸에 그대로 두고 카드를 닫는다
+  function handleEdit() {
+    closeCheck()
+    inputRef.current.focus()
   }
 
   function handleKeyDown(event) {
@@ -257,22 +316,55 @@ function ChatRoom({ room, user, onBack, onExpired }) {
         </p>
       )}
 
+      {checking && <p className="chat-loading">점검하는 중이에요.</p>}
+      {checkError && (
+        <p className="chat-error" role="alert">
+          {checkError}
+        </p>
+      )}
+      {check && (
+        <CheckCard
+          card={check.card}
+          content={check.content}
+          roomId={room.id}
+          userId={user.user_id}
+          sending={sending}
+          onSend={send}
+          onEdit={handleEdit}
+          onClose={closeCheck}
+        />
+      )}
+
       <form className="chat-form" onSubmit={handleSubmit}>
         <label>
           메시지
           <textarea
+            ref={inputRef}
             placeholder="메시지를 써 주세요."
             rows={2}
             maxLength={1000}
             value={draft}
             readOnly={sending}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => {
+              setDraft(event.target.value)
+              closeCheck() // 문장이 바뀌면 앞의 점검 결과는 맞지 않는다
+            }}
             onKeyDown={handleKeyDown}
           />
         </label>
-        <button type="submit" className="chat-send" disabled={!canSend}>
-          보내기
-        </button>
+        <div className="chat-buttons">
+          <button
+            type="button"
+            className="chat-check"
+            disabled={checking || sending}
+            onClick={handleCheck}
+          >
+            점검
+          </button>
+          <button type="submit" className="chat-send" disabled={!canSend}>
+            보내기
+          </button>
+        </div>
       </form>
     </section>
   )
