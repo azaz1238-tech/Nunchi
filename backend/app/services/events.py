@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Event, EventAttendee, User, now_kst
 from app.repositories import events
+from app.schemas import Conflict
 
 
 def lock_user(db: Session, user: User) -> None:
@@ -57,26 +58,32 @@ def add_personal_event(
     return event
 
 
+def find_conflicts(
+    db: Session, user: User, start_at: datetime, end_at: datetime
+) -> list[Conflict]:
+    """이 시간과 겹치는 내 일정. 남의 일정은 나오지 않는다."""
+    return [
+        Conflict(
+            id=event.id,
+            title=event.title,
+            start_at=mine.accepted_start_at,
+            end_at=mine.accepted_end_at,
+        )
+        for event, mine in events.find_conflicts(db, user.user_id, start_at, end_at)
+    ]
+
+
 def reject_conflicts(
     db: Session, user: User, start_at: datetime, end_at: datetime
 ) -> None:
-    rows = events.find_conflicts(db, user.user_id, start_at, end_at)
-    if not rows:
+    conflicts = find_conflicts(db, user, start_at, end_at)
+    if not conflicts:
         return
-    conflicts = [
-        {
-            "id": event.id,
-            "title": event.title,
-            "start_at": mine.accepted_start_at.isoformat(),
-            "end_at": mine.accepted_end_at.isoformat(),
-        }
-        for event, mine in rows
-    ]
     raise HTTPException(
         status_code=409,
         detail={
             "code": "EVENT_CONFLICT",
             "message": "겹치는 일정이 있어요.",
-            "conflicts": conflicts,
+            "conflicts": [c.model_dump(mode="json") for c in conflicts],
         },
     )
