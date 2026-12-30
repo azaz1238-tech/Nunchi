@@ -49,7 +49,7 @@ export function addMonths(value, count) {
   )
 }
 
-// 그 날이 들어 있는 주의 월요일
+// 그날이 들어 있는 주의 월요일
 export function startOfWeek(value) {
   // getDay()는 일요일이 0이므로 월요일이 0이 되게 바꾼다
   return addDays(value, -((parseDay(value).getDay() + 6) % 7))

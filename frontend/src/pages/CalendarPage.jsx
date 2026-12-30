@@ -279,7 +279,7 @@ export default function CalendarPage({ user, onExpired }) {
       <div className="calendar-toolbar">
         <button
           type="button"
-          aria-label={view === 'week' ? '지난주' : '지난달'}
+          aria-label={view === 'week' ? '이전 주' : '이전 달'}
           onClick={() => move(-1)}
         >
           ‹
