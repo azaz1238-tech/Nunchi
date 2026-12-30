@@ -1,11 +1,13 @@
 """문서 질문에 답한다. 공격이 아니면 볼 수 있는 문서만 Claude에 보내고 출처를 붙인다."""
 
+from time import monotonic
+
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.models import Document, User
 from app.schemas import QuestionResponse, Source
-from app.services.claude import call_claude
+from app.services.claude import TIMEOUT_SECONDS, call_claude
 from app.services.guard import judge
 from app.services.masking import mask
 from app.services.search import search_documents
@@ -67,6 +69,8 @@ def build_content(documents: list[Document], question: str) -> str:
 
 
 def answer_question(db: Session, user: User, question: str) -> QuestionResponse:
+    # 판정과 답변이 Claude를 한 번씩 부른다. 둘을 합쳐 TIMEOUT_SECONDS를 넘지 않게 한다
+    deadline = monotonic() + TIMEOUT_SECONDS
     action = judge(db, user, question)
     if action == "Block":
         return BLOCKED
@@ -82,6 +86,7 @@ def answer_question(db: Session, user: User, question: str) -> QuestionResponse:
         db,
         user,
         feature="question",
+        timeout=deadline - monotonic(),
         system=SYSTEM,
         content=build_content(documents, question),
         output=Answer,
