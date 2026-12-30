@@ -234,8 +234,29 @@
   resize: none;
 }
 
+/* 점검과 보내기 버튼은 입력칸 아래 오른쪽에 나란히 둔다 */
+.chat-buttons {
+  display: flex;
+  align-self: flex-end;
+  gap: 8px;
+}
+
+.chat .chat-check {
+  min-height: 44px;
+  padding: 6px 18px;
+  border: 1px solid #1c2126;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1c2126;
+  font-weight: 600;
+}
+
+.chat .chat-check:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .chat .chat-send {
-  align-self: flex-end; /* 입력칸 아래 오른쪽에 둔다 */
   min-height: 44px;
   padding: 6px 18px;
   border: 0;

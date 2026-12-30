@@ -76,6 +76,14 @@ export function sendMessage(roomId, content) {
   })
 }
 
+// 보내기 전의 문장을 점검한다. 메시지를 보내거나 저장하지 않는다
+export function checkMessage(roomId, content) {
+  return request(`/api/rooms/${roomId}/check`, {
+    method: 'POST',
+    body: JSON.stringify({ content }),
+  })
+}
+
 // 마지막으로 읽은 메시지를 저장한다
 export function markRead(roomId, messageId) {
   return request(`/api/rooms/${roomId}/read`, {
