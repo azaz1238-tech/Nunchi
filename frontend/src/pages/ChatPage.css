@@ -191,6 +191,22 @@
   color: #ffffff;
 }
 
+/* 메시지마다 붙으므로 눈에 덜 띄는 작은 버튼으로 둔다 */
+.chat .chat-make {
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: 1px solid #cbd2d8;
+  border-radius: 8px;
+  background: none;
+  color: #505a64;
+  font-size: 12px;
+}
+
+.chat .chat-make:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .chat-loading {
   padding: 4px 16px;
   color: #5b646d;

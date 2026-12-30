@@ -7,6 +7,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    NaiveDatetime,
     StringConstraints,
     field_validator,
 )
@@ -150,6 +151,35 @@ class Conflict(BaseModel):
     title: str
     start_at: datetime
     end_at: datetime
+
+
+class EventResponse(BaseModel):
+    """내 달력의 일정. 시간은 내가 수락한 시간이다."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    start_at: datetime
+    end_at: datetime
+    scope: str
+
+
+class EventCreate(BaseModel):
+    """직접 등록할 일정. 시간은 한국 시간이고, ignore_conflict가 참이면 겹쳐도 넣는다."""
+
+    title: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+    ]
+    start_at: NaiveDatetime  # Z나 +09:00이 붙은 시간은 받지 않는다
+    end_at: NaiveDatetime
+    ignore_conflict: bool = False
+
+    @field_validator("start_at", "end_at")
+    @classmethod
+    def drop_microseconds(cls, value: datetime) -> datetime:
+        """DB가 초까지만 저장하므로 미리 맞춘다."""
+        return value.replace(microsecond=0)
 
 
 class CheckResponse(CardResponse):

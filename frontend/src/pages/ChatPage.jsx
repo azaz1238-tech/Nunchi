@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import {
   checkMessage,
+  createRequest,
   fetchMembers,
   fetchMessages,
   fetchRooms,
@@ -9,6 +10,7 @@ import {
   sendMessage,
 } from '../api.js'
 import CheckCard from '../components/CheckCard.jsx'
+import ConfirmCard from '../components/ConfirmCard.jsx'
 import './ChatPage.css'
 
 // 새 메시지와 안 읽은 개수를 확인하는 간격(밀리초)
@@ -60,6 +62,11 @@ function ChatRoom({ room, user, onBack, onExpired }) {
   const [check, setCheck] = useState(null)
   const [checking, setChecking] = useState(false)
   const [checkError, setCheckError] = useState('')
+  // 확인 카드. null: 카드를 닫은 상태
+  const [confirm, setConfirm] = useState(null)
+  const [making, setMaking] = useState(false)
+  const [confirmError, setConfirmError] = useState('')
+  const [confirmNotice, setConfirmNotice] = useState('')
 
   const listRef = useRef(null)
   const inputRef = useRef(null)
@@ -142,7 +149,7 @@ function ChatRoom({ room, user, onBack, onExpired }) {
     }
   }, [room.id, room.type])
 
-  // 메시지가 바뀌거나 점검 카드가 열려 목록 높이가 달라지면 스크롤 위치를 맞춘다
+  // 메시지가 바뀌거나 카드가 열려 목록 높이가 달라지면 스크롤 위치를 맞춘다
   useLayoutEffect(() => {
     const list = listRef.current
     if (heightBeforeRef.current !== null) {
@@ -151,7 +158,7 @@ function ChatRoom({ room, user, onBack, onExpired }) {
     } else if (atBottomRef.current) {
       list.scrollTop = list.scrollHeight
     }
-  }, [messages, check])
+  }, [messages, check, confirm])
 
   async function loadOlder() {
     setLoadingOlder(true)
@@ -192,8 +199,47 @@ function ChatRoom({ room, user, onBack, onExpired }) {
     setCheckError('')
   }
 
+  // 확인 카드를 화면에서 치운다. 처리하지 않은 카드는 서버에 남는다
+  function hideConfirm() {
+    setConfirm(null)
+    setConfirmError('')
+    setConfirmNotice('')
+  }
+
+  // 일정으로 만들기: 카드만 만들고 달력에는 넣지 않는다
+  async function handleMake(messageId) {
+    closeCheck()
+    hideConfirm()
+    setMaking(true)
+    try {
+      setConfirm(await createRequest(messageId))
+    } catch (error) {
+      if (error.status === 401) {
+        onExpired()
+        return
+      }
+      setConfirmError(
+        error.status === 503
+          ? '지금은 AI를 쓸 수 없어요. 잠시 뒤 다시 시도해 주세요.'
+          : error.message,
+      )
+    }
+    setMaking(false)
+  }
+
+  // 그 사이 다른 카드를 열었으면 그 카드는 그대로 둔다
+  function handleConfirmDone(requestId, notice) {
+    setConfirm((current) => (current?.id === requestId ? null : current))
+    setConfirmNotice(notice)
+  }
+
+  function handleConfirmChange(changed) {
+    setConfirm((current) => (current?.id === changed.id ? changed : current))
+  }
+
   async function handleCheck() {
     closeCheck()
+    hideConfirm()
     if (draft.trim() === '') {
       setCheckError('점검할 문장을 써 주세요.')
       return
@@ -306,6 +352,16 @@ function ChatRoom({ room, user, onBack, onExpired }) {
               {message.sender_name} · {formatTime(message.created_at)}
             </p>
             <p className="chat-bubble">{message.content}</p>
+            <div>
+              <button
+                type="button"
+                className="chat-make"
+                disabled={making || checking}
+                onClick={() => handleMake(message.id)}
+              >
+                일정으로 만들기
+              </button>
+            </div>
           </article>
         ))}
       </div>
@@ -335,6 +391,29 @@ function ChatRoom({ room, user, onBack, onExpired }) {
         />
       )}
 
+      {making && <p className="chat-loading">확인 카드를 만드는 중이에요.</p>}
+      {confirmError && (
+        <p className="chat-error" role="alert">
+          {confirmError}
+        </p>
+      )}
+      {confirmNotice && (
+        <p className="chat-loading" role="status">
+          {confirmNotice}
+        </p>
+      )}
+      {confirm && (
+        // key를 카드 번호로 두어, 다른 카드를 열면 고치던 내용이 섞이지 않는다
+        <ConfirmCard
+          key={confirm.id}
+          card={confirm}
+          userName={user.name}
+          onChange={handleConfirmChange}
+          onDone={handleConfirmDone}
+          onExpired={onExpired}
+        />
+      )}
+
       <form className="chat-form" onSubmit={handleSubmit}>
         <label>
           메시지
@@ -356,7 +435,7 @@ function ChatRoom({ room, user, onBack, onExpired }) {
           <button
             type="button"
             className="chat-check"
-            disabled={checking || sending}
+            disabled={checking || sending || making}
             onClick={handleCheck}
           >
             점검

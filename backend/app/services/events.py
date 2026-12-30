@@ -1,13 +1,60 @@
-"""개인 일정 저장. 확인 카드의 넣기와 일정 직접 등록이 함께 쓴다."""
+"""개인 일정 조회와 저장. 저장은 확인 카드의 넣기와 일정 직접 등록이 함께 쓴다."""
 
-from datetime import datetime
+from datetime import date, datetime, time
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import Event, EventAttendee, User, now_kst
 from app.repositories import events
-from app.schemas import Conflict
+from app.schemas import Conflict, EventCreate, EventResponse
+
+
+def invalid_range(message: str) -> HTTPException:
+    return HTTPException(
+        status_code=422, detail={"code": "INVALID_RANGE", "message": message}
+    )
+
+
+def my_events(
+    db: Session, user: User, first_day: date, last_day: date
+) -> list[EventResponse]:
+    """두 날짜를 포함해 그 사이에 시작하는 내 일정. 자정을 넘으면 시작한 날에만 나온다."""
+    if first_day > last_day:
+        raise invalid_range("시작 날짜가 끝 날짜보다 늦어요")
+    rows = events.list_events(
+        db,
+        user.user_id,
+        datetime.combine(first_day, time.min),
+        datetime.combine(last_day, time.max),
+    )
+    return [
+        EventResponse(
+            id=event.id,
+            title=event.title,
+            start_at=attendee.accepted_start_at,
+            end_at=attendee.accepted_end_at,
+            scope=event.scope,
+        )
+        for event, attendee in rows
+    ]
+
+
+def create_event(db: Session, user: User, request: EventCreate) -> Event:
+    """직접 등록한 일정을 내 달력에 넣는다."""
+    if request.end_at <= request.start_at:
+        raise invalid_range("끝나는 시간이 시작 시간보다 늦어야 해요")
+    lock_user(db, user)
+    event = add_personal_event(
+        db,
+        user,
+        request.title,
+        request.start_at,
+        request.end_at,
+        ignore_conflict=request.ignore_conflict,
+    )
+    db.commit()
+    return event
 
 
 def lock_user(db: Session, user: User) -> None:
