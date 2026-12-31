@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { menusFor } from '../menu.js'
 import AskPage from '../pages/AskPage.jsx'
+import CalendarPage from '../pages/CalendarPage.jsx'
 import ChatPage from '../pages/ChatPage.jsx'
 import './AppLayout.css'
 
@@ -63,6 +64,10 @@ export default function AppLayout({ user, errorMessage, onLogout, onExpired }) {
               setTurns={setTurns}
               onExpired={onExpired}
             />
+          </main>
+        ) : selectedKey === 'calendar' ? (
+          <main className="app-content">
+            <CalendarPage user={user} onExpired={onExpired} />
           </main>
         ) : (
           <main className="app-content">

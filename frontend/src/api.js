@@ -87,6 +87,11 @@ export function checkMessage(roomId, content) {
   })
 }
 
+// 아직 처리하지 않은 내 확인 카드. 최근에 만든 것부터 온다
+export function fetchPendingRequests() {
+  return request('/api/requests?status=pending')
+}
+
 // 메시지로 확인 카드를 만든다. 달력에는 넣지 않는다
 export function createRequest(messageId) {
   return request('/api/requests', {
@@ -114,6 +119,25 @@ export function approveRequest(requestId, ignoreConflict) {
 // 달력에 넣지 않고 확인 카드를 닫는다
 export function closeRequest(requestId) {
   return request(`/api/requests/${requestId}/close`, { method: 'POST' })
+}
+
+// 두 날짜를 포함해 그 사이에 시작하는 내 일정. 날짜는 "2027-01-06"처럼 보낸다
+export function fetchEvents(firstDay, lastDay) {
+  const query = new URLSearchParams({ from: firstDay, to: lastDay })
+  return request(`/api/events?${query}`)
+}
+
+// 일정을 내 달력에 직접 넣는다. 시각은 "2027-01-06T14:00:00"처럼 한국 시간 그대로 보낸다
+export function createEvent({ title, startAt, endAt, ignoreConflict }) {
+  return request('/api/events', {
+    method: 'POST',
+    body: JSON.stringify({
+      title,
+      start_at: startAt,
+      end_at: endAt,
+      ignore_conflict: ignoreConflict,
+    }),
+  })
 }
 
 // 마지막으로 읽은 메시지를 저장한다

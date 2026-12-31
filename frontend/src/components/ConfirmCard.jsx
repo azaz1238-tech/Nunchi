@@ -1,10 +1,10 @@
 import { useState } from 'react'
 
 import { approveRequest, changeRequest, closeRequest } from '../api.js'
+import { WEEKDAYS, formatPeriod, parseDay } from '../time.js'
 import './CheckCard.css'
 import './ConfirmCard.css'
 
-const WEEKDAYS = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']
 // 넣기에 꼭 필요한 항목. 참석자는 없어도 되므로 빠졌다고 알리지 않는다
 const NEEDED_LABELS = {
   title: '제목이 빠졌어요.',
@@ -12,42 +12,14 @@ const NEEDED_LABELS = {
   time: '시간이 빠졌어요.',
 }
 
-// "14:30"을 { half: '오후', clock: '2시 30분' }으로 나눈다
-function splitTime(value) {
-  const hour = Number(value.slice(0, 2))
-  const minute = Number(value.slice(3, 5))
-  return {
-    half: hour < 12 ? '오전' : '오후',
-    clock: `${hour % 12 || 12}시${minute > 0 ? ` ${minute}분` : ''}`,
-  }
-}
-
-// "오후 2시~3시"처럼 적는다. 오전과 오후가 다르면 양쪽에 모두 적는다
-function formatPeriod(startTime, endTime) {
-  const start = splitTime(startTime)
-  const startText = `${start.half} ${start.clock}`
-  if (!endTime) {
-    return startText
-  }
-  const end = splitTime(endTime)
-  // 끝이 시작보다 빠르면 다음 날 끝나는 일정이다
-  if (endTime < startTime) {
-    return `${startText}~다음 날 ${end.half} ${end.clock}`
-  }
-  return end.half === start.half
-    ? `${startText}~${end.clock}`
-    : `${startText}~${end.half} ${end.clock}`
-}
-
 // 카드 왼쪽의 날짜 표시: 12월 / 29 / 화요일
 function DateBadge({ value }) {
-  const [year, month, day] = value.split('-').map(Number)
-  const weekday = WEEKDAYS[new Date(year, month - 1, day).getDay()]
+  const date = parseDay(value)
   return (
     <p className="confirm-date">
-      <span>{month}월</span>
-      <strong>{day}</strong>
-      <span>{weekday}</span>
+      <span>{date.getMonth() + 1}월</span>
+      <strong>{date.getDate()}</strong>
+      <span>{WEEKDAYS[date.getDay()]}</span>
     </p>
   )
 }
@@ -145,7 +117,8 @@ function EditForm({ entities, busy, errorNotice, onSave, onClose }) {
 }
 
 // 확인 카드. 카드 주인에게만 보이고, 넣기를 눌러야 일정이 달력에 들어간다
-// onChange: 고친 카드를 돌려준다, onDone: 처리가 끝난 카드 번호와 안내 문구를 알린다
+// onChange: 고친 카드를 돌려준다, onDone: 처리가 끝난 카드 번호와 안내 문구를 알린다.
+// 넣었을 때는 일정 날짜도 알려 달력이 그날을 보여 줄 수 있게 한다
 export default function ConfirmCard({
   card,
   userName,
@@ -195,7 +168,7 @@ export default function ConfirmCard({
   function handleApprove() {
     run(async () => {
       await approveRequest(card.id, conflicts.length > 0)
-      onDone(card.id, '내 달력에 넣었어요.')
+      onDone(card.id, '내 달력에 넣었어요.', entities.date)
     })
   }
 
