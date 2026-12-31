@@ -1,9 +1,11 @@
 """문장과 최근 대화에서 요청 종류와 일정 정보를 뽑는다. 점검 카드와 확인 카드가 함께 쓴다.
 
-여기서는 뽑기만 한다. 빠진 항목 확인과 끝나는 시간 채우기는 다른 코드가 한다.
+여기서는 뽑기만 한다. Claude가 비운 "이따 5시"의 날짜만 코드가 채운다.
+빠진 항목 확인과 끝나는 시간 채우기는 다른 코드가 한다.
 """
 
 import json
+import re
 from datetime import date, datetime, timedelta
 from typing import Literal
 
@@ -18,6 +20,15 @@ from app.services.rooms import require_member
 
 # 함께 보낼 최근 메시지 수
 RECENT_LIMIT = 20
+
+# "이따 5시에"처럼 이따와 시각을 한 문장에서 말한 글
+LATER_TODAY = re.compile(
+    r"이따[^.!?\n]*?(\d|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두)\s*시(?!간)"
+)
+# 오늘이 아닌 날을 가리킬 수 있는 말
+OTHER_DAY = re.compile(r"내일|모레|글피|다음|이번|요일|그날|같은 날|\d\s*[일월/]")
+# 이보다 멀면 "이따"로 보지 않는다
+LATER_LIMIT = timedelta(hours=12)
 
 type Intent = Literal[
     "schedule_create",
@@ -89,6 +100,21 @@ def time_text(moment: datetime) -> str:
     return f"{day_text(moment)} {moment:%H:%M}"
 
 
+def later_today(text: str, time: str, written_at: datetime) -> date | None:
+    """이따 몇 시라고 한 글의 날짜. 글을 쓴 시각 뒤로 처음 오는 그 시각의 날이다.
+
+    Claude가 이 날짜를 자주 비워 두므로 코드가 정한다 (TS-011).
+    이따라는 말이 없거나 다른 날을 말했으면 None이다.
+    """
+    if not LATER_TODAY.search(text) or OTHER_DAY.search(text):
+        return None
+    hour, minute = map(int, time.split(":"))
+    moment = written_at.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if moment <= written_at:
+        moment += timedelta(days=1)
+    return moment.date() if moment - written_at <= LATER_LIMIT else None
+
+
 def extract_request(
     db: Session,
     user: User,
@@ -123,7 +149,7 @@ def extract_request(
         ],
         "text": text,
     }
-    return call_claude(
+    result = call_claude(
         db,
         user,
         feature="extract",
@@ -131,3 +157,7 @@ def extract_request(
         content=json.dumps(content, ensure_ascii=False),
         output=Extracted,
     ).data
+    found = result.entities
+    if found.date is None and found.time:
+        found.date = later_today(text, found.time, written_at)
+    return result

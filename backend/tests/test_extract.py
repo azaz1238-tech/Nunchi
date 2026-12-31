@@ -29,9 +29,9 @@ def say(db, room_id, sender, content, created_at=NOW):
     return message.id
 
 
-def extract(db, chat, content="회의 해요", **options):
+def extract(db, chat, content="회의 해요", written_at=NOW, **options):
     return extract_request(
-        db, chat["me"], chat["room"], content, written_at=NOW, **options
+        db, chat["me"], chat["room"], content, written_at=written_at, **options
     )
 
 
@@ -65,6 +65,43 @@ def test_values_not_found_stay_null(db, chat, claude_extracts):
     """시작 시간만 있어도 끝나는 시간을 여기서 채우지 않는다."""
     claude_extracts(time="14:00")
     assert extract(db, chat).entities.model_dump() == EMPTY | {"time": "14:00"}
+
+
+@pytest.mark.parametrize(
+    ("text", "written", "time", "expected"),
+    [
+        ("이따 5시에 회의해요", "14:00", "17:00", "2026-12-29"),
+        ("이따가 세 시에 회의해요", "14:00", "15:00", "2026-12-29"),
+        ("이따 11시에 회의해요", "22:00", "23:00", "2026-12-29"),
+        ("이따 12시 반에 회의해요", "23:30", "00:30", "2026-12-30"),
+        # 이따가 아니면 날짜를 짐작하지 않는다
+        ("5시에 회의해요", "14:00", "17:00", None),
+        ("이따 정해요. 회의는 5시에 해요", "14:00", "17:00", None),
+        # 다른 날을 말했다
+        ("이따 다음 주 5시 회의 정해요", "14:00", "17:00", None),
+        # 이따라고 하기에는 너무 멀어서 시각을 잘못 읽었을 수 있다
+        ("이따 11시에 회의해요", "22:00", "11:00", None),
+    ],
+)
+def test_later_today_fills_blank_date(
+    db, chat, claude_extracts, text, written, time, expected
+):
+    claude_extracts(time=time)
+
+    written_at = datetime.fromisoformat(f"2026-12-29T{written}")
+    found = extract(db, chat, text, written_at).entities
+
+    assert found.date == (expected and date.fromisoformat(expected))
+
+
+def test_later_today_keeps_what_claude_found(db, chat, claude_extracts):
+    claude_extracts(date="2027-01-06", time="17:00")
+
+    assert extract(db, chat, "이따 5시에 회의해요").entities.date == date(2027, 1, 6)
+
+    claude_extracts()
+
+    assert extract(db, chat, "이따 5시에 회의해요").entities.date is None
 
 
 def test_blank_values_become_null(db, chat, claude_extracts):
